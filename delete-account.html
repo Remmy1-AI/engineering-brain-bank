@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="./assets/favicon/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/favicon/apple-touch-icon.png" />
+  <meta name="application-name" content="KB'S BRAIN BANK" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <title>Delete your account | Brain Bank by KB</title>
+  <meta name="description" content="How to request deletion of your Brain Bank by KB account and data." />
+  <link rel="canonical" href="https://boye.study/delete-account" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Syne:wght@600;700;800" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261128p1" />
+</head>
+<body data-page="delete-account">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="site-header"></header>
+  <main class="main" id="main">
+    <section class="page-hero">
+      <div class="container" style="position:relative;z-index:1">
+        <h1>Delete your Brain Bank account</h1>
+        <p>Brain Bank by KB · Android app <code>study.boye.brainbank</code><br />Last updated: 28 November 2026</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container legal-doc">
+        <article class="prose">
+          <p>
+            You can ask us to delete your Brain Bank by KB account and the data attached to it at any time. You do not
+            need to give a reason.
+          </p>
+
+          <h2>How to request deletion</h2>
+          <p><strong>Option 1: use this form.</strong> Enter the phone number you sign in to Brain Bank with.</p>
+
+          <form class="delete-form" id="delete-form" novalidate>
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+233 24 000 0000" maxlength="24" required />
+            <label for="name">Name <span class="opt">(optional, helps us find your account)</span></label>
+            <input id="name" name="name" type="text" autocomplete="name" maxlength="120" />
+            <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+            <button class="btn btn-primary" type="submit" id="submit-btn">Request deletion</button>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <p>
+            <strong>Option 2: email us.</strong> Write to
+            <a href="mailto:korleyboye14@gmail.com?subject=Brain%20Bank%20account%20deletion">korleyboye14@gmail.com</a>
+            from, or mentioning, the phone number on your account.
+          </p>
+
+          <h2>What we delete</h2>
+          <ul>
+            <li>Your phone number and sign-in account.</li>
+            <li>Your name and programme.</li>
+          </ul>
+          <p>
+            Your saved materials list and downloaded files live only on your phone; they are removed when you sign out
+            or uninstall the app. Anonymous download and page-view counts are not linked to you and are kept. SMS delivery
+            records may be kept briefly by the carrier or SMS provider under their own policies.
+          </p>
+
+          <h2>When it happens</h2>
+          <p>
+            We delete your account and data within 30 days of receiving your request. We may contact you on the phone
+            number you give to confirm the request is really yours before we delete anything.
+          </p>
+
+          <p>See also the <a href="/privacy">Brain Bank Privacy Policy</a>.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer" id="site-footer"></footer>
+  <script src="./js/data.js?v=20261108a1"></script>
+  <script src="./js/supabase-config.js?v=20261108r2"></script>
+  <script src="./js/ebb-api.js?v=20261110d1"></script>
+  <script src="./js/og-card.js?v=20261105b1"></script>
+  <script src="./js/app.js?v=20261128p1"></script>
+  <script src="./js/delete-account.js?v=20261128p1"></script>
+</body>
+</html>

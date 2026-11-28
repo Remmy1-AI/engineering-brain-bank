@@ -952,6 +952,40 @@ textarea.form-control {
 .prose li { margin: 0.3rem 0; }
 .prose a { text-decoration: underline; text-underline-offset: 2px; }
 
+/* ---------- Privacy / delete account ---------- */
+.legal-doc { max-width: 46rem; }
+.page-hero code, .prose code { font-size: 0.9em; color: var(--gold); }
+.footer-bottom a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.footer-bottom a:hover { color: var(--gold); }
+
+.delete-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: 26rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.delete-form label { font-size: 0.85rem; font-weight: 600; color: #fff; }
+.delete-form .opt { font-weight: 400; color: var(--text-dim); }
+.delete-form input {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 0.5rem;
+}
+.delete-form input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.delete-form .btn { align-self: flex-start; margin-top: 0.25rem; }
+.delete-form .btn:disabled { opacity: 0.6; cursor: wait; }
+.delete-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-status { min-height: 1.2em; font-size: 0.9rem; margin: 0.25rem 0 0; }
+.form-status.ok { color: #7ed99a; }
+.form-status.error { color: #ff8a80; }
+
 .faq-item {
   border-bottom: 1px solid var(--border-subtle);
   padding: 1rem 0;
