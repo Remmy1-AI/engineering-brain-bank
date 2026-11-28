@@ -25,6 +25,7 @@ import {
 import { Brand } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalog } from '@/context/CatalogContext';
+import { useLibrary } from '@/context/LibraryContext';
 import {
   mockDownloadsForUser,
   type MaterialTypeId,
@@ -105,6 +106,8 @@ export default function ProfileScreen() {
     openAuthGate,
   } = useAuth();
   const { getMaterial, materialTypes, recentlyAdded, source } = useCatalog();
+  const { downloads } = useLibrary();
+  const isLive = source === 'live';
 
   const [phone, setPhone] = useState('+233');
   const [code, setCode] = useState('');
@@ -173,9 +176,7 @@ export default function ProfileScreen() {
     {
       key: 'programme',
       title: 'Programme',
-      meta: user?.programme
-        ? user.programme
-        : 'Mechanical Engineering · Level 200',
+      meta: user?.programme || 'Not set',
       icon: { ios: 'graduationcap.fill', android: 'school' },
       onPress: () =>
         Alert.alert('Programme', 'Programme picker lands in a later build.'),
@@ -184,7 +185,10 @@ export default function ProfileScreen() {
     {
       key: 'storage',
       title: 'Storage',
-      meta: '4.7 MB used on this device',
+      meta:
+        downloads.length === 1
+          ? '1 material saved on this device'
+          : `${downloads.length} materials saved on this device`,
       icon: { ios: 'internaldrive.fill', android: 'storage' },
       onPress: () => router.push('/(tabs)/library'),
       chevron: true,
@@ -211,6 +215,30 @@ export default function ProfileScreen() {
       meta: `${Brand.appName} · ${Brand.splashCredit}`,
       icon: { ios: 'info.circle.fill', android: 'info' },
       onPress: () => Linking.openURL(Brand.siteUrl),
+      chevron: true,
+    },
+    {
+      key: 'privacy',
+      title: 'Privacy policy',
+      meta: 'boye.study/privacy',
+      icon: { ios: 'lock.shield.fill', android: 'privacy_tip' },
+      onPress: () => Linking.openURL(Brand.privacyUrl),
+      chevron: true,
+    },
+    {
+      key: 'delete',
+      title: 'Delete account',
+      meta: 'Request removal of your account and data',
+      icon: { ios: 'trash.fill', android: 'delete' },
+      onPress: () =>
+        Alert.alert(
+          'Delete account',
+          `Open the deletion request page? You can also email ${Brand.contactEmail}.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open', onPress: () => Linking.openURL(Brand.deleteAccountUrl) },
+          ]
+        ),
       chevron: true,
     },
     {
@@ -241,7 +269,9 @@ export default function ProfileScreen() {
         {isSignedIn ? (
           <>
             <View style={styles.continueSection}>
-              <Text style={styles.sectionLabel}>Continue learning</Text>
+              <Text style={styles.sectionLabel}>
+                {isLive ? 'Recently added' : 'Continue learning'}
+              </Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -264,7 +294,7 @@ export default function ProfileScreen() {
                       {m.title}
                     </Text>
                     <Text style={styles.continueMeta} numberOfLines={1}>
-                      {m.course_code} · {mockSize(m.type)}
+                      {isLive ? m.course_code : `${m.course_code} · ${mockSize(m.type)}`}
                     </Text>
                   </Pressable>
                 ))}
@@ -444,6 +474,26 @@ export default function ProfileScreen() {
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
+              <View style={styles.dividerInset} />
+              <Pressable
+                onPress={() => Linking.openURL(Brand.privacyUrl)}
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.72 }]}
+                accessibilityRole="link"
+                accessibilityLabel="Privacy policy">
+                <View style={styles.infoTile}>
+                  <MenuIconView
+                    icon={{ ios: 'lock.shield.fill', android: 'privacy_tip' }}
+                    tint={Brand.accent}
+                  />
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowTitle}>Privacy policy</Text>
+                  <Text style={styles.rowMeta} numberOfLines={1}>
+                    boye.study/privacy
+                  </Text>
+                </View>
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
               <View style={styles.dividerFull} />
             </View>
           </>
@@ -469,10 +519,10 @@ export default function ProfileScreen() {
             <View style={styles.signedHeroCopy}>
               <Text style={styles.eyebrow}>Signed in</Text>
               <Text style={styles.heroTitle} numberOfLines={1}>
-                {maskPhone(user?.phone)}
+                {user?.name || maskPhone(user?.phone)}
               </Text>
               <Text style={styles.heroSub} numberOfLines={1}>
-                {user?.phone ?? ''}
+                {user?.name ? maskPhone(user?.phone) : user?.programme ?? ''}
               </Text>
             </View>
           </View>

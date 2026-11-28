@@ -52,6 +52,9 @@ export const Brand = {
   crestRed,
 
   siteUrl: 'https://boye.study',
+  privacyUrl: 'https://boye.study/privacy',
+  deleteAccountUrl: 'https://boye.study/delete-account',
+  contactEmail: 'korleyboye14@gmail.com',
   parentBrand: 'ENGINEER WITH KB',
   appName: 'Brain Bank',
   fullName: "KB'S BRAIN BANK",

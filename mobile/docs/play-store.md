@@ -1,8 +1,9 @@
 # Brain Bank — Play Store path (prep)
 
-**App name:** Brain Bank  
+**Store title:** Brain Bank by KB · **Launcher label:** Brain Bank  
 **Package:** `study.boye.brainbank`  
-**Privacy policy:** https://boye.study (or dedicated privacy page when ready)
+**Privacy policy:** https://boye.study/privacy · **Account deletion:** https://boye.study/delete-account  
+**Listing + graphics:** `store-assets/play/` (see `listing.md`)
 
 ## Before first AAB
 

@@ -10,6 +10,7 @@ import React, {
 
 import { mockDownloadsForUser, type DownloadRecord } from '@/data/mockCatalog';
 import { useAuth } from '@/context/AuthContext';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 const STORAGE_KEY = 'brainbank.library.downloads';
 
@@ -38,16 +39,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         if (raw) {
           setDownloads(JSON.parse(raw) as DownloadRecord[]);
-        } else {
-          // Seed mock shelf for signed-in demos
+        } else if (!isSupabaseConfigured()) {
+          // Seed mock shelf for offline demos only; live accounts start empty
           setDownloads(mockDownloadsForUser);
           await AsyncStorage.setItem(
             `${STORAGE_KEY}.${user?.id}`,
             JSON.stringify(mockDownloadsForUser)
           );
+        } else {
+          setDownloads([]);
         }
       } catch {
-        setDownloads(mockDownloadsForUser);
+        setDownloads(isSupabaseConfigured() ? [] : mockDownloadsForUser);
       }
     })();
     return () => {
