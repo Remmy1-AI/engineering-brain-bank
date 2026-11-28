@@ -118,11 +118,12 @@
               <a href="./about.html#contact">Contact</a>
               <a href="https://whatsapp.com/channel/0029Vb99WmlLCoX6O2EZJ72d" target="_blank" rel="noopener noreferrer">Join the community</a>
               <a href="./about.html#terms">Terms of Service</a>
-              <a href="./about.html#privacy">Privacy Policy</a>
+              <a href="${siteHref("privacy")}">Privacy Policy</a>
+              <a href="${siteHref("delete-account")}">Delete account</a>
             </div>
           </div>
           <div class="footer-bottom">
-            <span>© ${new Date().getFullYear()} ENGINEER WITH KB</span>
+            <span>© ${new Date().getFullYear()} ENGINEER WITH KB · <a href="mailto:korleyboye14@gmail.com">korleyboye14@gmail.com</a></span>
             <span class="closing">From him, FOR GESA.</span>
           </div>
         </div>`;
