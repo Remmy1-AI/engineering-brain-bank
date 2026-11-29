@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -30,6 +31,7 @@ export default function CourseScreen() {
 
   return (
     <>
+      <StatusBar style="dark" />
       <Stack.Screen options={{ title: course?.code ?? 'Course' }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Text style={styles.heading}>{course?.name ?? 'Course'}</Text>

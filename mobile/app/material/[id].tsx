@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -86,6 +87,7 @@ export default function MaterialScreen() {
 
   return (
     <>
+      <StatusBar style="dark" />
       <Stack.Screen options={{ title: typeMeta?.name ?? 'Material' }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {typeMeta ? (

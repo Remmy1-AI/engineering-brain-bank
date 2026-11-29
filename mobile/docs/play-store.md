@@ -19,7 +19,7 @@
 
 - App icon + adaptive icon (already under `assets/images/`)
 - Feature graphic 1024×500
-- Phone screenshots (use Project `media/bb2_*.png` as starters)
+- Phone screenshots (`store-assets/play/phone-screenshots/`, built by `store-assets/play/build_screenshots.py`)
 - Short + full description
 - Content rating questionnaire
 - Target audience / store presence countries

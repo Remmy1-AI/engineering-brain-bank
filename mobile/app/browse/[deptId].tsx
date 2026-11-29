@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -20,6 +21,7 @@ export default function DepartmentScreen() {
 
   return (
     <>
+      <StatusBar style="dark" />
       <Stack.Screen options={{ title: dept?.short ?? 'Department' }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
