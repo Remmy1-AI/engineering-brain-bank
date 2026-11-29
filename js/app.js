@@ -190,7 +190,10 @@
       if (window.EBB && programmes && programmes.length) {
         EBB.applyProgrammes(programmes);
       }
-      _liveCache = (rows || []).map((r) => EBBApi.toUiMaterial(r));
+      // "~$name.docx" rows are Office owner-lock stubs (~160 bytes), not documents.
+      _liveCache = (rows || [])
+        .filter((r) => !/^~\$/.test(String(r.file_name || "")))
+        .map((r) => EBBApi.toUiMaterial(r));
     } catch (err) {
       console.warn("[EBB] live materials:", err.message || err);
       _liveCache = [];
@@ -301,13 +304,35 @@
         openOrDownloadMaterial(m, "download");
       };
     }
-    const isVideo = EBBApi.isVideoMaterial(m);
-    const isImage = EBBApi.isImageMaterial(m);
-    const name = (m.fileName || m.file_path || "").toLowerCase();
-    const isPdf = (m.mime_type || "").includes("pdf") || name.endsWith(".pdf");
+    let kind = EBBApi.isVideoMaterial(m) ? "video"
+      : EBBApi.isImageMaterial(m) ? "image"
+      : EBBApi.isPdfMaterial(m) ? "pdf"
+      : EBBApi.isTextMaterial(m) ? "text"
+      : "";
 
     modal.hidden = false;
     document.body.classList.add("modal-open");
+
+    if (!kind) {
+      body.innerHTML = `<p class="media-modal__hint">Loading preview…</p>`;
+      kind = await EBBApi.sniffFileKind(url);
+    }
+    const isVideo = kind === "video";
+    const isImage = kind === "image";
+    const isPdf = kind === "pdf";
+
+    if (kind === "text") {
+      body.innerHTML = `<p class="media-modal__hint">Loading preview…</p>`;
+      try {
+        const res = await fetch(url, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = (await res.text()).slice(0, 500000);
+        body.innerHTML = `<pre class="media-modal__text">${escapeAttr(text)}</pre>`;
+        return;
+      } catch (err) {
+        console.warn("[EBB] text preview:", err.message || err);
+      }
+    }
 
     if (isVideo) {
       body.innerHTML = `<p class="media-modal__hint">Loading video…</p>`;
@@ -329,7 +354,7 @@
         return;
       }
       try {
-        const blobUrl = await blobUrlForPreview(url, m.mime_type || "application/pdf");
+        const blobUrl = await blobUrlForPreview(url, "application/pdf");
         modal._blobUrl = blobUrl;
         body.innerHTML = `<iframe class="media-modal__frame" src="${escapeAttr(blobUrl)}#toolbar=1" title="PDF preview"></iframe>
           <p class="media-modal__hint">Preview on site. Use Download to save a copy.</p>`;
@@ -636,15 +661,18 @@
       const data = EBB.search(q);
       if (!q.trim()) { results.classList.remove("open"); results.innerHTML = ""; return; }
       const items = [];
-      data.courses.slice(0, 6).forEach((c) => {
+      data.courses.slice(0, 4).forEach((c) => {
         const dept = EBB.getDepartment(c.department);
-        items.push(`<a href="./course.html?id=${c.id}" role="option"><span class="sr-code">${c.code}</span>${c.name}<span class="sr-meta">${dept ? dept.name : ""} · Level ${c.level}</span></a>`);
+        items.push(`<a href="./course.html?id=${encodeURIComponent(c.id)}" role="option"><span class="sr-code">${escapeAttr(c.code)}</span>${escapeAttr(c.name)}<span class="sr-meta">${dept ? escapeAttr(dept.name) : ""} · Level ${escapeAttr(c.level)}</span></a>`);
       });
       data.materials.slice(0, 6).forEach((m) => {
         const c = EBB.getCourse(m.courseId);
-        items.push(`<a href="./course.html?id=${m.courseId}" role="option"><span class="sr-code">${c ? c.code : ""}</span>${m.title}<span class="sr-meta">${m.topic} · ${EBB.getTypeMeta(m.type)?.name || m.type}</span></a>`);
+        items.push(`<a href="./course.html?id=${encodeURIComponent(m.courseId || "")}" role="option"><span class="sr-code">${c ? escapeAttr(c.code) : ""}</span>${escapeAttr(m.title)}<span class="sr-meta">${escapeAttr(EBB.getTypeMeta(m.type)?.name || m.type)}${c ? " · " + escapeAttr(c.name) : ""}</span></a>`);
       });
-      results.innerHTML = items.length ? items.join("") : `<div class="sr-empty">No results for “${q}”</div>`;
+      if (data.materials.length > 6) {
+        items.push(`<a href="./resources.html?q=${encodeURIComponent(q.trim())}" role="option"><span class="sr-code">All</span>See all ${data.materials.length} matching materials</a>`);
+      }
+      results.innerHTML = items.length ? items.join("") : `<div class="sr-empty">No results for “${escapeAttr(q)}”</div>`;
       results.classList.add("open");
     }
 
@@ -758,16 +786,11 @@
     function render() {
       const dept = deptSel?.value || "";
       const level = levelSel?.value || "";
-      const q = (qInput?.value || "").toLowerCase().trim();
+      const q = (qInput?.value || "").trim();
       let list = [...EBB.courses];
       if (dept) list = list.filter((c) => c.department === dept);
       if (level) list = list.filter((c) => c.level === level);
-      if (q) {
-        list = list.filter((c) =>
-          c.code.toLowerCase().includes(q) ||
-          c.name.toLowerCase().includes(q)
-        );
-      }
+      if (q) list = list.filter((c) => EBB.matchesQuery([c.code, c.name], q));
       const countEl = qs("#course-count");
       if (countEl) countEl.textContent = `${list.length} course${list.length === 1 ? "" : "s"}`;
       if (!list.length) {

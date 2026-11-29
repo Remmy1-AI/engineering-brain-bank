@@ -205,19 +205,62 @@
     return `${base}/storage/v1/object/public/materials/${path.replace(/^\//, "")}`;
   }
 
+  function materialMime(m) {
+    const mime = String(m.mime_type || m.mimeType || "").toLowerCase();
+    return mime === "application/octet-stream" ? "" : mime;
+  }
+
+  /** Extension from the file name, else from the stored path ("" when neither has one). */
+  function materialExt(m) {
+    for (const s of [m.fileName || m.file_name, m.file_path]) {
+      const hit = String(s || "").toLowerCase().match(/\.([a-z0-9]{1,8})$/);
+      if (hit) return hit[1];
+    }
+    return "";
+  }
+
   function isVideoMaterial(m) {
-    const mime = (m.mime_type || m.mimeType || "").toLowerCase();
+    const mime = materialMime(m);
     if (mime.startsWith("video/")) return true;
-    const name = (m.fileName || m.file_name || "").toLowerCase();
-    if (/\.(mp4|webm|mov)$/.test(name)) return true;
+    const ext = materialExt(m);
+    if (["mp4", "webm", "mov"].includes(ext)) return true;
+    // Category "videos" also holds .txt lists, .png stills, .swf/.camrec; only trust it for untyped files.
+    if (ext || mime) return false;
     return m.type === "videos" || m.material_type === "videos";
   }
 
   function isImageMaterial(m) {
-    const mime = (m.mime_type || m.mimeType || "").toLowerCase();
-    if (mime.startsWith("image/")) return true;
-    const name = (m.fileName || m.file_name || "").toLowerCase();
-    return /\.(jpe?g|png|gif|webp)$/.test(name);
+    if (materialMime(m).startsWith("image/")) return true;
+    return ["jpg", "jpeg", "png", "gif", "webp"].includes(materialExt(m));
+  }
+
+  function isPdfMaterial(m) {
+    return materialMime(m).includes("pdf") || materialExt(m) === "pdf";
+  }
+
+  function isTextMaterial(m) {
+    const mime = materialMime(m);
+    if (mime === "text/plain" || mime === "text/markdown" || mime === "text/x-markdown" || mime === "text/csv") return true;
+    return ["txt", "md", "csv"].includes(materialExt(m));
+  }
+
+  /** Read the first bytes of a CORS-readable URL and guess pdf / image / video from magic numbers. */
+  async function sniffFileKind(url) {
+    const u = String(url || "");
+    if (!/^https:\/\/(raw|media)\.githubusercontent\.com\//.test(u)) return "";
+    try {
+      const res = await fetch(u, { headers: { Range: "bytes=0-15" }, mode: "cors" });
+      if (!res.ok && res.status !== 206) return "";
+      const b = new Uint8Array(await res.arrayBuffer());
+      const ascii = String.fromCharCode(...b);
+      if (ascii.startsWith("%PDF")) return "pdf";
+      if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image";
+      if (ascii.startsWith("\x89PNG") || ascii.startsWith("GIF8")) return "image";
+      if (ascii.slice(4, 8) === "ftyp") return "video";
+    } catch (err) {
+      console.warn("[EBB API] sniff:", err.message || err);
+    }
+    return "";
   }
 
   /** Page through PostgREST (server max-rows is often 1000). */
@@ -395,6 +438,9 @@
     looksLikeGitLfsPointer,
     isVideoMaterial,
     isImageMaterial,
+    isPdfMaterial,
+    isTextMaterial,
+    sniffFileKind,
     isAllowedFile,
     acceptAttr,
     ALLOWED_EXT,

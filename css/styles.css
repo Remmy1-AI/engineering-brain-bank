@@ -208,8 +208,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: min(78vh, 720px);
   padding: 0;
   text-align: left;
-  overflow: hidden;
+  /* Not hidden: the search dropdown must spill below the hero. .hero-media clips the photo. */
+  overflow: visible;
   isolation: isolate;
+  z-index: 10;
   display: flex;
   align-items: flex-end;
   background: #000;
@@ -219,6 +221,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -1214,6 +1217,19 @@ body.modal-open { overflow: hidden; }
   border: 0;
   border-radius: 4px;
   background: #000;
+}
+.media-modal__text {
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  padding: 1rem;
+  background: #000;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* ---------- Share card preview ---------- */
