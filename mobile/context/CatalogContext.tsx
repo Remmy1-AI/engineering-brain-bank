@@ -155,7 +155,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       return helpers.recentlyAdded.slice(0, 8).map((m, i) => ({
         id: `live-${m.id}`,
         material: m,
-        when: i === 0 ? 'Popular' : `${m.downloads} opens`,
+        when: i === 0 ? 'Popular' : 'Recently added',
       }));
     }
     const seen = new Set<string>();
