@@ -228,35 +228,46 @@ EBB.coursesForDeptLevel = (deptId, levelId) =>
 EBB.actualMaterialCount = (deptId) =>
   EBB.materials.filter((m) => m.department === deptId).length;
 
+/** Lowercase, punctuation → spaces: "ME-251_Fluids (2)" → "me 251 fluids 2". */
+EBB.normalizeSearchText = (s) =>
+  String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Every query word must appear somewhere in the haystack fields.
+ * Words also match with spaces removed so "me251", "ME 251" and "me-251" agree.
+ */
+EBB.matchesQuery = (fields, query) => {
+  const words = EBB.normalizeSearchText(query).split(" ").filter(Boolean);
+  if (!words.length) return false;
+  const hay = EBB.normalizeSearchText((fields || []).filter(Boolean).join(" "));
+  const compact = hay.replace(/ /g, "");
+  return words.every((w) => hay.includes(w) || compact.includes(w));
+};
+
+EBB.materialSearchFields = (m) => {
+  const course = EBB.getCourse(m.courseId);
+  const typeMeta = EBB.getTypeMeta(m.type);
+  return [
+    m.topic,
+    m.title,
+    m.description,
+    m.type,
+    m.course_code,
+    m.fileName,
+    typeMeta && typeMeta.name,
+    course && course.code,
+    course && course.name,
+  ];
+};
+
+EBB.courseSearchFields = (c) => [c.code, c.name, c.description];
+
 EBB.search = (query) => {
   const q = (query || "").toLowerCase().trim();
   if (!q) return { courses: [], materials: [], query: q };
 
-  const courseHits = EBB.courses.filter(
-    (c) =>
-      c.code.toLowerCase().includes(q) ||
-      c.name.toLowerCase().includes(q) ||
-      (c.description || "").toLowerCase().includes(q)
-  );
-
-  const materialHits = EBB.materials.filter((m) => {
-    const course = EBB.getCourse(m.courseId);
-    const typeMeta = EBB.getTypeMeta(m.type);
-    const hay = [
-      m.topic,
-      m.title,
-      m.type,
-      m.course_code,
-      m.fileName,
-      typeMeta && typeMeta.name,
-      course && course.code,
-      course && course.name,
-    ]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(q);
-  });
+  const courseHits = EBB.courses.filter((c) => EBB.matchesQuery(EBB.courseSearchFields(c), q));
+  const materialHits = EBB.materials.filter((m) => EBB.matchesQuery(EBB.materialSearchFields(m), q));
 
   return { courses: courseHits, materials: materialHits, query: q };
 };
@@ -280,16 +291,8 @@ EBB.filterMaterials = ({ type, department, level, query } = {}) => {
       return c && c.level === level;
     });
   }
-  if (query) {
-    const q = query.toLowerCase().trim();
-    list = list.filter((m) => {
-      const c = EBB.getCourse(m.courseId);
-      const hay = [m.topic, m.title, m.type, m.course_code, c && c.code, c && c.name]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
+  if (query && query.trim()) {
+    list = list.filter((m) => EBB.matchesQuery(EBB.materialSearchFields(m), query));
   }
   return list;
 };
