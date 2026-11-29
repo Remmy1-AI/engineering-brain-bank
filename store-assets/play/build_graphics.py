@@ -5,7 +5,7 @@
     python3 store-assets/play/build_graphics.py --launcher # also rewrite mobile/assets/images
 
 Wordmark only (no crest/logo): "Brain / Bank" in DM Sans Bold, boye gold on boye black,
-"by KB" underneath. Feature graphic uses the real phone screenshots in phone-screenshots/.
+"by KB" underneath. Feature graphic uses the real app captures in screen-sources/.
 """
 import sys
 from pathlib import Path
@@ -126,7 +126,7 @@ def feature_graphic():
         d.text((x, 300 * S + i * 34 * S), line, font=body, fill=MUTED)
     d.rounded_rectangle((x, 392 * S, x + 56 * S, 397 * S), radius=3 * S, fill=GOLD)
 
-    shots = sorted((OUT / "phone-screenshots").glob("0*.png"))
+    shots = sorted((OUT / "screen-sources").glob("0*.png"))
     picks = [p for p in shots if "home" in p.name] + [p for p in shots if "libraries" in p.name]
     phones = []
     for p in picks[:2]:

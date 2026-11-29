@@ -65,4 +65,4 @@ Phone-OTP sign-in. A test phone number with a fixed code (no SMS is sent) is kep
 | `phone-screenshots/03-course-materials-1080x1920.png` | 1080 × 1920 |
 | `phone-screenshots/04-sign-up-1080x1920.png` | 1080 × 1920 |
 
-Screenshots are from the app's web export running against the live Supabase catalog (guest and sign-up views, so no personal data appears). Regenerate graphics with `python3 store-assets/play/build_graphics.py [--launcher]` (needs `mobile/node_modules` for the DM Sans fonts).
+Screenshots are marketing-style: brand background, headline and a Pixel-style frame around a real capture from the Android app (emulator, 1080 × 1920 at 420 dpi, live Supabase catalog, guest and sign-up views, so no personal data appears). Raw captures live in `screen-sources/`; rebuild with `python3 store-assets/play/build_screenshots.py`. Regenerate graphics with `python3 store-assets/play/build_graphics.py [--launcher]` (needs `mobile/node_modules` for the DM Sans fonts).
