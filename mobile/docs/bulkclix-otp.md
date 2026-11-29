@@ -8,7 +8,7 @@
 | Name | Where | Role |
 | --- | --- | --- |
 | `BOYE_BULKCLIX_API_KEY` | Cloud Agents Secrets + Vercel | BulkClix `x-api-key` |
-| `BOYE_BULKCLIX_SENDER_ID` | optional | Approved sender UUID (else resolve by name “Brain Bank”) |
+| `BOYE_BULKCLIX_SENDER_ID` | optional | Approved sender UUID (else resolve an approved “Brain Bank” sender, then the approved “Rekon30 API” fallback; `BOYE_BULKCLIX_SENDER_NAME` overrides the fallback name) |
 | `BOYE_SUPABASE_AUTH_HOOK_SECRET` | optional / recommended | Shared secret for the Send SMS Hook |
 | `BOYE_SUPABASE_URL` / `BOYE_SUPABASE_ANON_KEY` | Cloud Agents + EAS `EXPO_PUBLIC_*` | Client Supabase |
 | `BOYE_SUPABASE_SERVICE_ROLE_KEY` | server only | Never ship in APK / Expo |
