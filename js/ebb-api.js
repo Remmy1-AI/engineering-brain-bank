@@ -238,6 +238,21 @@
     return materialMime(m).includes("pdf") || materialExt(m) === "pdf";
   }
 
+  const OFFICE_EXT = ["pptx", "docx", "xlsx", "ppt", "doc"];
+  const OFFICE_MIME_PARTS = ["officedocument", "ms-powerpoint", "ms-excel", "msword"];
+
+  /** pptx / docx / xlsx / ppt / doc: viewable in the Microsoft Office Online embed. */
+  function isOfficeMaterial(m) {
+    if (OFFICE_EXT.includes(materialExt(m))) return true;
+    const mime = materialMime(m);
+    return !!mime && OFFICE_MIME_PARTS.some((p) => mime.includes(p));
+  }
+
+  /** Embed URL for the Office Online viewer; `publicUrl` must be absolute and publicly reachable. */
+  function officeEmbedUrl(publicUrl) {
+    return "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(publicUrl);
+  }
+
   function isTextMaterial(m) {
     const mime = materialMime(m);
     if (mime === "text/plain" || mime === "text/markdown" || mime === "text/x-markdown" || mime === "text/csv") return true;
@@ -440,6 +455,8 @@
     isImageMaterial,
     isPdfMaterial,
     isTextMaterial,
+    isOfficeMaterial,
+    officeEmbedUrl,
     sniffFileKind,
     isAllowedFile,
     acceptAttr,

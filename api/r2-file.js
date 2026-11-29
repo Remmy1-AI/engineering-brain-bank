@@ -41,6 +41,25 @@ export default async function handler(req) {
 
   try {
     const signed = await signGetUrl(key, 3600, wantDownload ? { filename } : {});
+    // proxy=1: stream the bytes through this origin with CORS so in-page viewers (PDF.js) can read them.
+    if (url.searchParams.get("proxy") === "1" && !wantDownload) {
+      const upstream = await fetch(signed, {
+        method: req.method,
+        headers: req.headers.get("range") ? { Range: req.headers.get("range") } : {},
+      });
+      const headers = new Headers();
+      for (const h of ["content-type", "content-length", "content-range", "accept-ranges", "etag"]) {
+        const v = upstream.headers.get(h);
+        if (v) headers.set(h, v);
+      }
+      headers.set("Access-Control-Allow-Origin", "*");
+      headers.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+      headers.set("Cache-Control", "private, max-age=300");
+      return new Response(req.method === "HEAD" ? null : upstream.body, {
+        status: upstream.status,
+        headers,
+      });
+    }
     // 302 so browsers / video players hit R2 directly (Range friendly).
     // download=1 signs Content-Disposition: attachment so it lands in Downloads.
     return Response.redirect(signed, 302);

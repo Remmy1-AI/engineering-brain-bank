@@ -1218,6 +1218,36 @@ body.modal-open { overflow: hidden; }
   border-radius: 4px;
   background: #000;
 }
+.media-modal__frame--office {
+  height: min(70vh, 640px);
+  background: #fff;
+}
+.pdfv { display: flex; flex-direction: column; gap: 0.5rem; }
+.pdfv__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.pdfv__zoom { display: inline-flex; gap: 0.35rem; }
+.pdfv__scroll {
+  height: min(66vh, 620px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  background: #2a2a2a;
+  border-radius: 4px;
+  padding: 8px;
+  text-align: center;
+}
+.pdfv__page-box {
+  margin: 0 auto 8px;
+  background: #fff;
+  max-width: none;
+}
+.pdfv__page-box canvas { display: block; }
 .media-modal__text {
   max-height: 60vh;
   overflow: auto;
@@ -1230,6 +1260,29 @@ body.modal-open { overflow: hidden; }
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .media-modal { padding: 0; align-items: stretch; }
+  .media-modal__panel {
+    width: 100%;
+    max-height: none;
+    height: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border-width: 0;
+    padding: 0.75rem 0.75rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+  }
+  .media-modal__head { margin-bottom: 0.5rem; }
+  .media-modal__title { font-size: 0.95rem; word-break: break-word; }
+  .media-modal__body { flex: 1 1 auto; min-height: 0; margin-bottom: 0.6rem; overflow: auto; }
+  .media-modal__pdf { height: 100%; }
+  .media-modal__pdf .pdfv { height: calc(100% - 2rem); }
+  .pdfv__scroll { flex: 1 1 auto; height: auto; min-height: 50vh; padding: 4px; }
+  .media-modal__frame--office { height: 100%; min-height: 60vh; }
+  .media-modal__actions { flex: 0 0 auto; }
 }
 
 /* ---------- Share card preview ---------- */

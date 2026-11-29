@@ -259,13 +259,18 @@
       try { URL.revokeObjectURL(modal._blobUrl); } catch (_) { /* ignore */ }
       modal._blobUrl = null;
     }
+    if (modal._pdf) {
+      try { modal._pdf.destroy(); } catch (_) { /* ignore */ }
+      modal._pdf = null;
+    }
+    modal._openId = (modal._openId || 0) + 1;
     if (body) body.innerHTML = "";
     modal.hidden = true;
     document.body.classList.remove("modal-open");
   }
 
-  /** Fetch bytes and show via blob URL — GitHub raw sets X-Frame-Options: deny. */
-  async function blobUrlForPreview(url, mimeHint) {
+  /** Fetch the file bytes (CORS-readable hosts only). GitHub raw sets X-Frame-Options: deny. */
+  async function bytesForPreview(url) {
     let finalUrl = await resolvePlayableUrl(url);
     let res = await fetch(finalUrl, { mode: "cors" });
     if (!res.ok) throw new Error("HTTP " + res.status);
@@ -280,13 +285,41 @@
       if (!res.ok) throw new Error("HTTP " + res.status);
       buf = await res.arrayBuffer();
     }
-    const type = mimeHint || res.headers.get("content-type") || "application/octet-stream";
-    // GitHub often serves PDFs as octet-stream; force PDF so the browser renders it
-    const forced =
-      /pdf/i.test(mimeHint || "") || /\.pdf(\?|#|$)/i.test(finalUrl)
-        ? "application/pdf"
-        : type;
-    return URL.createObjectURL(new Blob([buf], { type: forced }));
+    return buf;
+  }
+
+  let _pdfScript = null;
+  function loadPdfViewer() {
+    if (window.EBBPdf) return Promise.resolve(window.EBBPdf);
+    if (!_pdfScript) {
+      _pdfScript = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "./js/pdf-viewer.js?v=20261129p1";
+        s.onload = () => resolve(window.EBBPdf);
+        s.onerror = () => reject(new Error("PDF viewer failed to load"));
+        document.head.appendChild(s);
+      });
+      _pdfScript.catch(() => { _pdfScript = null; });
+    }
+    return _pdfScript;
+  }
+
+  /** R2 objects sit behind a signed redirect with no CORS; ask the API to stream the bytes instead. */
+  function r2ProxyUrl(url) {
+    const u = new URL(url, window.location.origin);
+    u.searchParams.set("proxy", "1");
+    return u.href;
+  }
+
+  function downloadFallbackHtml(m, message) {
+    return `<p class="media-modal__hint">${escapeAttr(message)}</p>
+      <button type="button" class="btn btn-primary" data-mat-inline-dl="1">Download ${escapeAttr(m.fileName || "file")}</button>`;
+  }
+
+  function bindInlineDownload(body, m) {
+    body.querySelector("[data-mat-inline-dl]")?.addEventListener("click", () => {
+      openOrDownloadMaterial(m, "download");
+    });
   }
 
   async function openMediaViewer(m, url) {
@@ -307,11 +340,13 @@
     let kind = EBBApi.isVideoMaterial(m) ? "video"
       : EBBApi.isImageMaterial(m) ? "image"
       : EBBApi.isPdfMaterial(m) ? "pdf"
+      : EBBApi.isOfficeMaterial(m) ? "office"
       : EBBApi.isTextMaterial(m) ? "text"
       : "";
 
     modal.hidden = false;
     document.body.classList.add("modal-open");
+    const openId = (modal._openId = (modal._openId || 0) + 1);
 
     if (!kind) {
       body.innerHTML = `<p class="media-modal__hint">Loading preview…</p>`;
@@ -347,24 +382,43 @@
     }
     if (isPdf) {
       body.innerHTML = `<p class="media-modal__hint">Loading preview…</p>`;
-      // R2 signed redirects have no browser CORS; the PDF itself can still render in an iframe.
-      if (/\/api\/r2-file/i.test(String(url || "")) || (m && m.source === "r2")) {
-        body.innerHTML = `<iframe class="media-modal__frame" src="${escapeAttr(url)}" title="PDF preview"></iframe>
-          <p class="media-modal__hint">Preview on site. Use Download to save a copy.</p>`;
-        return;
-      }
+      const isR2 = /\/api\/r2-file/i.test(String(url || "")) || (m && m.source === "r2");
       try {
-        const blobUrl = await blobUrlForPreview(url, "application/pdf");
-        modal._blobUrl = blobUrl;
-        body.innerHTML = `<iframe class="media-modal__frame" src="${escapeAttr(blobUrl)}#toolbar=1" title="PDF preview"></iframe>
-          <p class="media-modal__hint">Preview on site. Use Download to save a copy.</p>`;
+        const [viewer, buf] = await Promise.all([
+          loadPdfViewer(),
+          bytesForPreview(isR2 ? r2ProxyUrl(url) : url),
+        ]);
+        if (modal._openId !== openId) return;
+        const host = document.createElement("div");
+        host.className = "media-modal__pdf";
+        body.innerHTML = "";
+        body.appendChild(host);
+        const handle = await viewer.mount(host, new Uint8Array(buf));
+        if (modal._openId !== openId) {
+          handle.destroy();
+          return;
+        }
+        modal._pdf = handle;
+        const hint = document.createElement("p");
+        hint.className = "media-modal__hint";
+        hint.textContent = "Preview on site. Use Download to save a copy.";
+        body.appendChild(hint);
       } catch (err) {
+        if (modal._openId !== openId) return;
         console.warn("[EBB] PDF preview:", err.message || err);
-        body.innerHTML = `<p class="media-modal__hint">Preview unavailable here — download still stays on our flow.</p>
-          <button type="button" class="btn btn-primary" data-mat-inline-dl="1">Download ${escapeAttr(m.fileName || "file")}</button>`;
-        body.querySelector("[data-mat-inline-dl]")?.addEventListener("click", () => {
-          openOrDownloadMaterial(m, "download");
-        });
+        body.innerHTML = downloadFallbackHtml(m, "Preview unavailable here. Download the PDF to read it.");
+        bindInlineDownload(body, m);
+      }
+      return;
+    }
+    if (kind === "office") {
+      const publicUrl = /^https:\/\//i.test(String(url || "")) ? url : "";
+      if (publicUrl) {
+        body.innerHTML = `<iframe class="media-modal__frame media-modal__frame--office" src="${escapeAttr(EBBApi.officeEmbedUrl(publicUrl))}" title="Document preview" allowfullscreen></iframe>
+          <p class="media-modal__hint">Preview by Microsoft Office Online. If it does not load, use Download.</p>`;
+      } else {
+        body.innerHTML = downloadFallbackHtml(m, "This document is not available for online preview. Download it to open.");
+        bindInlineDownload(body, m);
       }
       return;
     }
