@@ -1,0 +1,451 @@
+{
+ "applied_at": "2026-11-29T14:24:50.932809Z",
+ "changes": [
+  {
+   "id": "4635fbf3-7910-4ffd-814c-81ace8462b33",
+   "file_path": "materials/year-4/extras-1ST-SEM/notes/~$UST midsemster exams questions IC Engines.docx",
+   "course_code": "extras 1ST SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "c984d090-bb4e-48ed-ba4d-f9a1af9a63b0",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$AC UNIT 3.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "3e1cebcf-bc9a-458d-8f00-826dbdccddd2",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$Plc programming - LADDER LOGIC.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "3ffe6905-162d-4ea4-8ad9-94174854828d",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$Introduction to plc.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "7f468131-f045-4ba1-a7a3-05c54e3f1863",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$Unit_2_ State-space representation approach..pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "c932a12b-475e-4b09-9d46-5014a5babbc8",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$AC UNIT 1.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "b197f00a-cf1b-4994-a303-1c9f203619b4",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$AC UNIT 2.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "bc55111a-6111-4bd7-93b5-e2f87ebf3d17",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$Introduction to Bode Plot and Root Locus.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "54e98650-d841-4ebc-a55b-1f5f77b41036",
+   "file_path": "materials/year-4/extras-2ND-SEM/slides/~$FREQUENCY RESPONSE ANALYSIS.pptx",
+   "course_code": "extras 2ND SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "e85eb997-5318-4756-8c21-ff40c2bc96b2",
+   "file_path": "materials/year-4/extras-1ST-SEM/notes/~$MY OWN.docx",
+   "course_code": "extras 1ST SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "cdb15e35-01f9-4303-ace4-9f8b69e1f99f",
+   "file_path": "materials/year-4/extras-1ST-SEM/notes/~$UST midsemster exams questions System Design.docx",
+   "course_code": "extras 1ST SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "a7144bf6-cd68-4e75-8b72-617c7890efbc",
+   "file_path": "materials/year-4/extras-1ST-SEM/notes/~$E 473 SOLUTION.docx",
+   "course_code": "extras 1ST SEM",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "f41e5e70-d03b-4bce-96fa-92d462f3aeef",
+   "file_path": "materials/year-3/ME-376-Introduction-to-CAD-CAM/tutorials/~$torial 6.docx",
+   "course_code": "ME 376",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "e7b2f2c8-da09-4156-8ce8-ea72287e100c",
+   "file_path": "materials/year-3/ME-376-Introduction-to-CAD-CAM/tutorials/~$torial 1.docx",
+   "course_code": "ME 376",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "71b45aac-cab3-4a56-9ec2-0b460b0279b9",
+   "file_path": "materials/year-3/ME-376-Introduction-to-CAD-CAM/tutorials/~$torial 2.docx",
+   "course_code": "ME 376",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "7572fca0-6cc1-4693-9e7e-4950f606cbf9",
+   "file_path": "materials/year-3/ME-376-Introduction-to-CAD-CAM/tutorials/~$torial 8.docx",
+   "course_code": "ME 376",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "da44e70e-0806-4775-81d2-28a82fbe2e94",
+   "file_path": "materials/year-2/MATH-251-Differential-Equations/notes/Differential Equations Complete - Paul Dawkins.pdf",
+   "course_code": "MATH 251",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "7c130629-6f96-4c2d-ac37-41a3bc90a147",
+   "file_path": "materials/year-1/MATH-152-Calculus-with-several-variables/notes/james_stewart_calculus_5_edition_answers.pdf",
+   "course_code": "MATH 152",
+   "before": {
+    "published": true
+   },
+   "after": {
+    "published": false
+   }
+  },
+  {
+   "id": "7d774629-24b9-4b35-b6d9-36073fbced28",
+   "file_path": "materials/year-2/extras-ME-252-FLUID-DYNAMICS/notes/ME 252_3.",
+   "course_code": "ME 252",
+   "before": {
+    "file_name": "ME 252_3.",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "ME 252_3.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "8b87b255-5384-4f55-9569-beda059b2418",
+   "file_path": "materials/year-2/extras-ME-252-FLUID-DYNAMICS/notes/ME 252_2",
+   "course_code": "ME 252",
+   "before": {
+    "file_name": "ME 252_2",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "ME 252_2.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "fb65e02c-40c7-4f48-ac1f-ad04750ad76a",
+   "file_path": "materials/year-2/extras-ME-252-FLUID-DYNAMICS/notes/ME 252_1",
+   "course_code": "ME 252",
+   "before": {
+    "file_name": "ME 252_1",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "ME 252_1.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "03862822-e407-47b4-b678-0ca145e96b62",
+   "file_path": "materials/year-2/extras-MATHS-252-Calculus-with-Several-Variables/notes/PAUL DAWKINS CALCULUS III",
+   "course_code": "MATHS 252",
+   "before": {
+    "file_name": "PAUL DAWKINS CALCULUS III",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "PAUL DAWKINS CALCULUS III.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "56a035e3-5e9d-4ef1-ab9e-8db9b371610f",
+   "file_path": "materials/year-2/extras-MATHS-252-Calculus-with-Several-Variables/notes/252_2",
+   "course_code": "MATHS 252",
+   "before": {
+    "file_name": "252_2",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "252_2.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "a9418b89-eab5-4be2-a860-ac499bbe2290",
+   "file_path": "materials/year-2/extras-MATHS-252-Calculus-with-Several-Variables/notes/252_4",
+   "course_code": "MATHS 252",
+   "before": {
+    "file_name": "252_4",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "252_4.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "57a6408f-25e3-497f-a005-a6bc40bbcb41",
+   "file_path": "materials/year-2/extras-MATHS-252-Calculus-with-Several-Variables/notes/252_5",
+   "course_code": "MATHS 252",
+   "before": {
+    "file_name": "252_5",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "252_5.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "71a336da-0051-4bf3-93b9-3981c62ad4fe",
+   "file_path": "materials/year-2/extras-MATHS-252-Calculus-with-Several-Variables/notes/252_1",
+   "course_code": "MATHS 252",
+   "before": {
+    "file_name": "252_1",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "252_1.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "34c86c3e-1e39-4edd-b65c-e80151e67984",
+   "file_path": "materials/year-2/extras-MATHS-252-Calculus-with-Several-Variables/notes/252_3",
+   "course_code": "MATHS 252",
+   "before": {
+    "file_name": "252_3",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "252_3.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "cc1fd930-5564-4395-b9ef-c8a836d8fd16",
+   "file_path": "materials/year-2/extras-Fluid-Mechanics-ME-251/notes/Fluid Mech",
+   "course_code": "ME 251",
+   "before": {
+    "file_name": "Fluid Mech",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "Fluid Mech.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "f7718f3c-0560-47f4-b37b-4f459fd3b294",
+   "file_path": "materials/year-2/ME-259-Applications-of-Computer-Graphics/past-questions/kofuridua Cad exams",
+   "course_code": "ME 259",
+   "before": {
+    "file_name": "kofuridua Cad exams",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "kofuridua Cad exams.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "68e8688a-1ef0-4f44-9ade-c6bda3b3bccc",
+   "file_path": "materials/year-1/MATH-151-Algebra/past-questions/Algebra Past questions",
+   "course_code": "MATH 151",
+   "before": {
+    "file_name": "Algebra Past questions",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "Algebra Past questions.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "c633199d-2f9d-48dd-8dd5-3955c271268e",
+   "file_path": "materials/year-1/MATH-151-Algebra/notes/Document from Ibrahim",
+   "course_code": "MATH 151",
+   "before": {
+    "file_name": "Document from Ibrahim",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "Document from Ibrahim.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "5faaface-7cb0-4aa2-aed9-4cb62b2f4316",
+   "file_path": "materials/year-1/ME-160-Engineering-Drawing/past-questions/2023 past questions",
+   "course_code": "ME 160",
+   "before": {
+    "file_name": "2023 past questions",
+    "mime_type": "application/octet-stream"
+   },
+   "after": {
+    "file_name": "2023 past questions.pdf",
+    "mime_type": "application/pdf"
+   }
+  },
+  {
+   "id": "95723b78-1075-4a14-9698-85178dc6273f",
+   "file_path": "materials/year-2/MATH-251-Differential-Equations/videos/DiffereNtial eqn Tutorial list.txt",
+   "course_code": "MATH 251",
+   "before": {
+    "material_type": "videos"
+   },
+   "after": {
+    "material_type": "notes"
+   }
+  },
+  {
+   "id": "9bbf976b-eb9d-4cff-81c9-167067ab8fce",
+   "file_path": "materials/year-2/MATH-252-Calculus-with-Analysis/videos/multivariable calculus.txt",
+   "course_code": "MATH 252",
+   "before": {
+    "material_type": "videos"
+   },
+   "after": {
+    "material_type": "notes"
+   }
+  },
+  {
+   "id": "1b4dda44-ebff-4d0e-872c-8a427371ff22",
+   "file_path": "materials/year-1/AE-158-Introduction-to-Information-Technology/videos/Intro to I.T.txt",
+   "course_code": "AE 158",
+   "before": {
+    "material_type": "videos"
+   },
+   "after": {
+    "material_type": "notes"
+   }
+  },
+  {
+   "id": "ee4f3114-86c4-4c55-addd-f1408c083df6",
+   "file_path": "materials/year-2/ME-259-Applications-of-Computer-Graphics/videos/Square thread drawing for BTech Auto 2 _controller.swf",
+   "course_code": "ME 259",
+   "before": {
+    "material_type": "videos"
+   },
+   "after": {
+    "material_type": "tutorials"
+   }
+  },
+  {
+   "id": "fb42f3eb-14cf-4ed2-bea0-850ffceb6df2",
+   "file_path": "materials/year-2/ME-259-Applications-of-Computer-Graphics/videos/20220510_video_for_Cantilever_First_Frame.png",
+   "course_code": "ME 259",
+   "before": {
+    "material_type": "videos"
+   },
+   "after": {
+    "material_type": "tutorials"
+   }
+  },
+  {
+   "id": "397ca2e3-5276-4b1f-b07d-f397e2a55650",
+   "file_path": "materials/year-2/ME-259-Applications-of-Computer-Graphics/videos/20220510 Simulation for Cantilever.camrec",
+   "course_code": "ME 259",
+   "before": {
+    "material_type": "videos"
+   },
+   "after": {
+    "material_type": "tutorials"
+   }
+  }
+ ]
+}
