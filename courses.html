@@ -12,40 +12,33 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#000000" />
   <link rel="manifest" href="./site.webmanifest" />
-  <title>Courses | KB'S BRAIN BANK</title>
+  <title>Browse | KB'S BRAIN BANK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Syne:wght@600;700;800" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261129p1" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261205b1" />
 </head>
 <body data-page="courses">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header" id="site-header"></header>
   <main class="main" id="main">
     <section class="page-hero">
-      
       <div class="container" style="position:relative;z-index:1">
-        <h1>Courses</h1>
-        <p>Browse by department → level → semester → course. Find slides, notes, and past questions fast.</p>
+        <div class="breadcrumb" id="browse-crumb"></div>
+        <h1 id="browse-title">Browse</h1>
+        <p id="browse-sub">Pick your programme, then your course, then find slides, notes, and past questions.</p>
       </div>
     </section>
     <section class="section">
-      <div class="container">
-        <div class="toolbar">
-          <select id="filter-dept" class="form-control" aria-label="Department"></select>
-          <select id="filter-level" class="form-control" aria-label="Level"></select>
-          <input id="filter-q" type="search" class="form-control" placeholder="Search course code or name…" />
-          <span id="course-count" style="color:var(--text-dim);font-size:0.9rem;margin-left:auto"></span>
-        </div>
-        <div class="course-grid" id="course-grid"></div>
-      </div>
+      <div class="container" id="browse-root"></div>
     </section>
   </main>
   <footer class="site-footer" id="site-footer"></footer>
-  <script src="./js/data.js?v=20261129p1"></script>
+  <script src="./js/curriculum.js?v=20261205b1"></script>
+  <script src="./js/data.js?v=20261205b1"></script>
   <script src="./js/supabase-config.js?v=20261108r2"></script>
-  <script src="./js/ebb-api.js?v=20261129p1"></script>
+  <script src="./js/ebb-api.js?v=20261205b1"></script>
   <script src="./js/og-card.js?v=20261105b1"></script>
-  <script src="./js/app.js?v=20261129p1"></script>
+  <script src="./js/app.js?v=20261205b1"></script>
 </body>
 </html>

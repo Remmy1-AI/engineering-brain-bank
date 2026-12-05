@@ -20,6 +20,7 @@ import {
   type Department,
   type Material,
 } from '@/data/mockCatalog';
+import { coursesForProgramme } from '@/lib/curriculum';
 import { fetchLiveCatalog } from '@/lib/fetchCatalog';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
@@ -62,7 +63,7 @@ function buildHelpers(
 ) {
   const getDepartment = (id: string) => departments.find((d) => d.id === id);
   const getCoursesByDepartment = (deptId: string) =>
-    courses.filter((c) => c.department === deptId);
+    coursesForProgramme(deptId, courses);
   const getCourse = (id: string) => courses.find((c) => c.id === id);
   const getMaterialsByCourse = (courseId: string) =>
     materials.filter((m) => m.courseId === courseId);

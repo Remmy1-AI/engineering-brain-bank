@@ -69,7 +69,7 @@
           <div class="header-right">
             <nav class="nav" id="main-nav" aria-label="Primary">
               <a href="${siteHref("index.html")}" ${page === "home" ? 'class="active"' : ""}>Home</a>
-              <a href="${siteHref("courses.html")}" ${page === "courses" || page === "course" ? 'class="active"' : ""}>Courses</a>
+              <a href="${siteHref("courses.html")}" ${page === "courses" || page === "course" ? 'class="active"' : ""}>Browse</a>
               <a href="${siteHref("resources.html")}" ${page === "resources" ? 'class="active"' : ""}>Resources</a>
               <a href="https://forms.boye.study/">Upload</a>
               <a href="${siteHref("about.html")}" ${page === "about" ? 'class="active"' : ""}>About</a>
@@ -98,7 +98,7 @@
             <div class="footer-col">
               <h4>Explore</h4>
               <a href="./index.html">Home</a>
-              <a href="./courses.html">Courses</a>
+              <a href="./courses.html">Browse</a>
               <a href="./resources.html">Resources</a>
               <a href="https://forms.boye.study/">Upload</a>
               <a href="./about.html">About</a>
@@ -110,7 +110,7 @@
               <a href="./courses.html?dept=mechanical">Mechanical</a>
               <a href="./courses.html?dept=computer">Computer</a>
               <a href="./courses.html?dept=chemical">Chemical</a>
-              <a href="./courses.html?dept=industrial">Industrial</a>
+              <a href="./courses.html?dept=agricultural">Agricultural</a>
             </div>
             <div class="footer-col">
               <h4>Help</h4>
@@ -294,7 +294,7 @@
     if (!_pdfScript) {
       _pdfScript = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "./js/pdf-viewer.js?v=20261129p1";
+        s.src = "./js/pdf-viewer.js?v=20261205b1";
         s.onload = () => resolve(window.EBBPdf);
         s.onerror = () => reject(new Error("PDF viewer failed to load"));
         document.head.appendChild(s);
@@ -784,10 +784,10 @@
         agricultural: "Ag machines, soils, and farm systems.",
         general: "Math, communication skills, and shared packs.",
       };
-      const depts = EBB.departments.filter((d) => d.count > 0);
+      const depts = EBB.departments.filter((d) => d.courseCount > 0);
       deptGrid.innerHTML = (depts.length ? depts : EBB.departments).map((d) => `
         <a class="dept-card" href="./courses.html?dept=${d.id}">
-          <span class="dept-badge">${d.count}</span>
+          <span class="dept-badge">${d.browseCount || 0}</span>
           <h3>${d.name}</h3>
           <p>${blurbs[d.id] || "Browse courses and materials."}</p>
         </a>`).join("");
@@ -814,62 +814,204 @@
     wireSearch("hero-search-form", "hero-search", "search-results");
   }
 
-  /* ---------- Courses ---------- */
+  /* ---------- Browse: programmes → courses → materials ---------- */
+  const PROGRAMME_BLURBS = {
+    civil: "Structures, geotech, highways, and water resources.",
+    electrical: "Power, circuits, machines, and control systems.",
+    mechanical: "Thermo, design, fluids, and manufacturing.",
+    computer: "DSA, networks, embedded, AI, and software.",
+    chemical: "Reactors, transport, and process control.",
+    industrial: "OR, quality, production, and ergonomics.",
+    agricultural: "Ag machines, soils, and farm systems.",
+    general: "Math, communication skills, and shared packs.",
+  };
+
+  function plural(n, word) {
+    return `${n} ${word}${n === 1 ? "" : "s"}`;
+  }
+
+  function courseCardHtml(c, fromDept) {
+    const home = EBB.getDepartment(c.department);
+    const mats = c.materialCount || EBB.getMaterialsForCourse(c.id).length;
+    const from = fromDept ? `&from=${encodeURIComponent(fromDept)}` : "";
+    const shared = fromDept && c.department !== fromDept && home
+      ? `<span class="course-tag">${escapeAttr(home.short)}</span>` : "";
+    return `<a class="course-card" href="./course.html?id=${encodeURIComponent(c.id)}${from}">
+      <span class="code">${escapeAttr(c.code)}</span>
+      <h3>${escapeAttr(c.name)}</h3>
+      <div class="meta">
+        ${fromDept ? "" : `<span>${home ? escapeAttr(home.short) : ""}</span>`}
+        <span>Level ${escapeAttr(c.level)}</span>
+        <span>${plural(mats, "material")}</span>
+        ${shared}
+      </div>
+    </a>`;
+  }
+
+  function levelLabel(id) {
+    const l = EBB.levels.find((x) => x.id === id);
+    return l ? `${l.name} · Year ${l.year}` : `Level ${id}`;
+  }
+
   function initCourses() {
-    const grid = qs("#course-grid");
-    if (!grid) return;
-    const p = params();
-    const deptSel = qs("#filter-dept");
-    const levelSel = qs("#filter-level");
-    const qInput = qs("#filter-q");
+    const root = qs("#browse-root");
+    if (!root) return;
+    const crumb = qs("#browse-crumb");
+    const titleEl = qs("#browse-title");
+    const subEl = qs("#browse-sub");
+    const state = {
+      dept: params().get("dept") || "",
+      level: params().get("level") || "",
+      q: params().get("q") || "",
+    };
 
-    const deptsWithContent = EBB.departments.filter((d) => d.count > 0);
-    if (deptSel) {
-      deptSel.innerHTML = `<option value="">All departments</option>` +
-        (deptsWithContent.length ? deptsWithContent : EBB.departments)
-          .map((d) => `<option value="${d.id}">${d.name} (${d.count})</option>`).join("");
-      if (p.get("dept")) deptSel.value = p.get("dept");
+    function syncUrl() {
+      const u = new URLSearchParams();
+      if (state.dept) u.set("dept", state.dept);
+      if (state.dept && state.level) u.set("level", state.level);
+      if (state.q) u.set("q", state.q);
+      const qsStr = u.toString();
+      history.replaceState(null, "", window.location.pathname + (qsStr ? `?${qsStr}` : ""));
     }
-    if (levelSel) {
-      levelSel.innerHTML = `<option value="">All levels</option>` +
-        EBB.levels.map((l) => `<option value="${l.id}">${l.name}</option>`).join("");
-      if (p.get("level")) levelSel.value = p.get("level");
-    }
-    if (qInput && p.get("q")) qInput.value = p.get("q");
 
-    function render() {
-      const dept = deptSel?.value || "";
-      const level = levelSel?.value || "";
-      const q = (qInput?.value || "").trim();
-      let list = [...EBB.courses];
-      if (dept) list = list.filter((c) => c.department === dept);
-      if (level) list = list.filter((c) => c.level === level);
-      if (q) list = list.filter((c) => EBB.matchesQuery([c.code, c.name], q));
-      const countEl = qs("#course-count");
-      if (countEl) countEl.textContent = `${list.length} course${list.length === 1 ? "" : "s"}`;
-      if (!list.length) {
-        grid.innerHTML = `<div class="empty-state">No courses in the live library match your filters.</div>`;
+    /** Re-draws the list for the current view; set by whichever view is showing. */
+    let refresh = () => {};
+
+    function setHeader(crumbHtml, title, sub) {
+      if (crumb) crumb.innerHTML = crumbHtml;
+      if (titleEl) titleEl.textContent = title;
+      if (subEl) subEl.textContent = sub;
+    }
+
+    function searchBox(placeholder) {
+      return `<div class="browse-bar"><input id="filter-q" type="search" class="form-control" placeholder="${placeholder}" value="${escapeAttr(state.q)}" autocomplete="off" /></div>`;
+    }
+
+    function wireSearch() {
+      const input = qs("#filter-q", root);
+      if (!input) return;
+      input.addEventListener("input", () => {
+        state.q = input.value.trim();
+        syncUrl();
+        refresh();
+      });
+    }
+
+    /* 1) Programme cards */
+    function renderProgrammes() {
+      document.title = "Browse | KB'S BRAIN BANK";
+      setHeader(
+        `<a href="./index.html">Home</a><span>/</span>Browse`,
+        "Browse by programme",
+        "Pick your programme, then your course, then find slides, notes, and past questions."
+      );
+      const progs = EBB.departments.filter((d) => d.courseCount > 0);
+      root.innerHTML = `
+        ${searchBox("Search all courses by code or name…")}
+        <div id="browse-list"></div>
+        <div class="prog-grid" id="prog-grid">
+          ${progs.map((d) => `
+            <a class="prog-card" href="./courses.html?dept=${encodeURIComponent(d.id)}">
+              <span class="prog-mark">${escapeAttr(d.code)}</span>
+              <span class="prog-body">
+                <span class="prog-name">${escapeAttr(d.name)}</span>
+                <span class="prog-meta">${plural(d.courseCount, "course")} · ${plural(d.browseCount, "material")}</span>
+                <span class="prog-blurb">${escapeAttr(PROGRAMME_BLURBS[d.id] || "Browse courses and materials.")}</span>
+              </span>
+              <span class="prog-chevron" aria-hidden="true">›</span>
+            </a>`).join("")}
+        </div>`;
+      wireSearch();
+      refresh = renderSearchResults;
+      refresh();
+    }
+
+    /* flat search across every course (no programme chosen) */
+    function renderSearchResults() {
+      const list = qs("#browse-list", root);
+      const grid = qs("#prog-grid", root);
+      if (!list || !grid) return;
+      if (!state.q) {
+        list.innerHTML = "";
+        grid.hidden = false;
         return;
       }
-      grid.innerHTML = list.map((c) => {
-        const deptMeta = EBB.getDepartment(c.department);
-        const mats = c.materialCount || EBB.getMaterialsForCourse(c.id).length;
-        return `<a class="course-card" href="./course.html?id=${encodeURIComponent(c.id)}">
-          <span class="code">${escapeAttr(c.code)}</span>
-          <h3>${escapeAttr(c.name)}</h3>
-          <div class="meta">
-            <span>${deptMeta ? deptMeta.short : ""}</span>
-            <span>Level ${escapeAttr(c.level)}</span>
-            <span>${mats} material${mats === 1 ? "" : "s"}</span>
-          </div>
-          <p class="desc">${escapeAttr(c.description)}</p>
-        </a>`;
-      }).join("");
+      grid.hidden = true;
+      const hits = EBB.courses.filter((c) => EBB.matchesQuery([c.code, c.name], state.q));
+      list.innerHTML = hits.length
+        ? `<p class="browse-count">${plural(hits.length, "course")}</p><div class="course-grid">${hits.map((c) => courseCardHtml(c, "")).join("")}</div>`
+        : `<div class="empty-state">No courses match “${escapeAttr(state.q)}”.</div>`;
     }
 
-    [deptSel, levelSel].forEach((el) => el && el.addEventListener("change", render));
-    if (qInput) qInput.addEventListener("input", render);
-    render();
+    /* 2) One programme: level filter + its courses */
+    function renderProgramme() {
+      const dept = EBB.getDepartment(state.dept);
+      const all = dept ? EBB.coursesForProgramme(dept.id) : [];
+      if (!dept || !all.length) {
+        document.title = "Browse | KB'S BRAIN BANK";
+        setHeader(
+          `<a href="./index.html">Home</a><span>/</span><a href="./courses.html">Browse</a>`,
+          dept ? dept.name : "Programme not found",
+          dept ? "No courses here yet." : "That programme isn't in the library."
+        );
+        root.innerHTML = `<div class="empty-state"><p>${dept ? "No courses have been added to this programme yet." : "We couldn't find that programme."}</p><a class="btn btn-primary" href="./courses.html">Browse all programmes</a></div>`;
+        return;
+      }
+      document.title = `${dept.name} | KB'S BRAIN BANK`;
+      const mats = all.reduce((n, c) => n + (c.materialCount || 0), 0);
+      setHeader(
+        `<a href="./index.html">Home</a><span>/</span><a href="./courses.html">Browse</a><span>/</span>${escapeAttr(dept.short)}`,
+        dept.name,
+        `${plural(all.length, "course")} · ${plural(mats, "material")}`
+      );
+      const levelIds = EBB.levels.map((l) => l.id).filter((id) => all.some((c) => c.level === id));
+      if (state.level && !levelIds.includes(state.level)) state.level = "";
+      root.innerHTML = `
+        <a class="browse-back" href="./courses.html">← All programmes</a>
+        <div class="level-chips" role="group" aria-label="Level">
+          <button type="button" class="chip" data-level="">All <span>${all.length}</span></button>
+          ${levelIds.map((id) => `<button type="button" class="chip" data-level="${id}">${id} <span>${all.filter((c) => c.level === id).length}</span></button>`).join("")}
+        </div>
+        ${searchBox("Search this programme…")}
+        <div id="browse-list"></div>`;
+      wireSearch();
+      qsa(".chip", root).forEach((btn) =>
+        btn.addEventListener("click", () => {
+          state.level = btn.dataset.level || "";
+          syncUrl();
+          refresh();
+        })
+      );
+
+      refresh = function () {
+        qsa(".chip", root).forEach((b) => {
+          const on = (b.dataset.level || "") === state.level;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        let list = all;
+        if (state.level) list = list.filter((c) => c.level === state.level);
+        if (state.q) list = list.filter((c) => EBB.matchesQuery([c.code, c.name], state.q));
+        const out = qs("#browse-list", root);
+        if (!list.length) {
+          out.innerHTML = `<div class="empty-state">No courses match your filters.</div>`;
+          return;
+        }
+        const groups = EBB.levels
+          .map((l) => ({ id: l.id, items: list.filter((c) => c.level === l.id) }))
+          .filter((g) => g.items.length);
+        const known = new Set(EBB.levels.map((l) => l.id));
+        const rest = list.filter((c) => !known.has(c.level));
+        if (rest.length) groups.push({ id: "", items: rest });
+        out.innerHTML = groups.map((g) => `
+          <h2 class="level-heading">${g.id ? escapeAttr(levelLabel(g.id)) : "Other"} <span>${plural(g.items.length, "course")}</span></h2>
+          <div class="course-grid">${g.items.map((c) => courseCardHtml(c, dept.id)).join("")}</div>`).join("");
+      };
+      refresh();
+    }
+
+    if (state.dept) renderProgramme();
+    else renderProgrammes();
   }
 
   /* ---------- Course detail ---------- */
@@ -884,6 +1026,8 @@
       return;
     }
     const dept = EBB.getDepartment(course.department);
+    // Opened from another programme's list (e.g. Electrical → MATH 151)? Keep that trail.
+    const fromDept = EBB.getDepartment(params().get("from") || "") || dept;
     document.title = `${course.code} · ${course.name} | KB'S BRAIN BANK`;
 
     const materials = EBB.getMaterialsForCourse(course.id)
@@ -896,8 +1040,8 @@
     root.innerHTML = `
       <div class="breadcrumb">
         <a href="./index.html">Home</a><span>/</span>
-        <a href="./courses.html">Courses</a><span>/</span>
-        <a href="./courses.html?dept=${encodeURIComponent(course.department)}">${dept ? escapeAttr(dept.short) : ""}</a><span>/</span>
+        <a href="./courses.html">Browse</a><span>/</span>
+        <a href="./courses.html?dept=${encodeURIComponent(fromDept ? fromDept.id : course.department)}">${fromDept ? escapeAttr(fromDept.short) : ""}</a><span>/</span>
         ${escapeAttr(course.code)}
       </div>
       <div class="course-header-block">

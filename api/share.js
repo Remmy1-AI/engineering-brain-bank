@@ -7,7 +7,7 @@ const SUPABASE_URL = "https://jcybycszuxlzkfjsmxjp.supabase.co";
 const SUPABASE_ANON =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjeWJ5Y3N6dXhsemtmanNteGpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1MzcxMTksImV4cCI6MjEwNjExMzExOX0.2eigOFb-Zc1kkNZJ8vfTif2fdoHIEWc9SPmZ2FmIcY0";
 
-const ASSET_V = "20261129p1";
+const ASSET_V = "20261205b1";
 
 const TYPE_LABELS = {
   slides: "Course Slides",
@@ -216,6 +216,7 @@ function humanShareHtml(origin, bootstrap, og) {
   </main>
   <footer class="site-footer" id="site-footer"></footer>
   <script>window.__EBB_SHARE__=${bootJson};</script>
+  <script src="${origin}/js/curriculum.js?v=${ASSET_V}"></script>
   <script src="${origin}/js/data.js?v=${ASSET_V}"></script>
   <script src="${origin}/js/supabase-config.js?v=${ASSET_V}"></script>
   <script src="${origin}/js/ebb-api.js?v=${ASSET_V}"></script>
