@@ -82,6 +82,26 @@ EBB.courseNameFromPath = (filePath, fallbackCode) => {
 EBB.normalizeCode = (code) => String(code || "").toLowerCase().replace(/\s+/g, "");
 
 /**
+ * Curated course names and programme curriculum (data/curriculum.json,
+ * served as js/curriculum.js). Optional: the site works without it.
+ */
+EBB.curriculum = window.EBB_CURRICULUM || { courses: {}, programmes: {} };
+
+EBB._curriculumCourse = (code) => {
+  const n = EBB.normalizeCode(code);
+  const table = EBB.curriculum.courses || {};
+  for (const k of Object.keys(table)) {
+    if (EBB.normalizeCode(k) === n) return table[k];
+  }
+  return null;
+};
+
+/** Names derived from a path can be a Drive "Year 3" folder or a file name; those are not course names. */
+EBB.isWeakCourseName = (name) =>
+  /^(year|semester|sem)\s*\d+$/i.test(String(name || "").trim()) ||
+  /\.(pdf|pptx?|docx?|xlsx?|jpe?g|png|txt)$/i.test(String(name || "").trim());
+
+/**
  * Hydrate courses + materials from live Supabase rows.
  * @param {Array} uiMaterials materials already mapped via EBBApi.toUiMaterial
  */
@@ -120,6 +140,14 @@ EBB.hydrateFromLive = (uiMaterials) => {
     m.courseId = course.id;
   });
 
+  byCode.forEach((course) => {
+    const meta = EBB._curriculumCourse(course.code);
+    if (meta && meta.name) course.name = meta.name;
+    else if (EBB.isWeakCourseName(course.name)) course.name = course.code;
+    if (meta && meta.department) course.department = meta.department;
+    course.description = `Materials for ${course.code} — ${course.name}.`;
+  });
+
   EBB.courses = [...byCode.values()].sort((a, b) =>
     a.code.localeCompare(b.code, undefined, { numeric: true })
   );
@@ -135,6 +163,9 @@ EBB.hydrateFromLive = (uiMaterials) => {
   // Department material counts
   EBB.departments.forEach((d) => {
     d.count = EBB.materials.filter((m) => m.department === d.id).length;
+    const cs = EBB.coursesForProgramme(d.id);
+    d.courseCount = cs.length;
+    d.browseCount = cs.reduce((n, c) => n + (c.materialCount || 0), 0);
   });
 
   EBB.liveReady = true;
@@ -221,6 +252,19 @@ EBB.getTypeMeta = (typeId) => EBB.materialTypes.find((t) => t.id === typeId);
 
 EBB.coursesForDepartment = (deptId) =>
   EBB.courses.filter((c) => c.department === deptId);
+
+/**
+ * Courses shown when a programme is opened: its own courses, plus the courses
+ * the curriculum lists for it (e.g. Electrical also lists MATH, ENGL, ME 161).
+ * A course's own department is never changed.
+ */
+EBB.coursesForProgramme = (deptId) => {
+  const prog = (EBB.curriculum.programmes || {})[deptId] || {};
+  const extra = new Set((prog.alsoCourses || []).map(EBB.normalizeCode));
+  return EBB.courses.filter(
+    (c) => c.department === deptId || extra.has(EBB.normalizeCode(c.code))
+  );
+};
 
 EBB.coursesForDeptLevel = (deptId, levelId) =>
   EBB.courses.filter((c) => c.department === deptId && c.level === levelId);

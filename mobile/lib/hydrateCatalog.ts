@@ -5,6 +5,7 @@ import type {
   MaterialTypeId,
 } from '@/data/mockCatalog';
 import { materialTypes } from '@/data/mockCatalog';
+import { applyCurriculumToCourse } from '@/lib/curriculum';
 import { getFileUrl, type FileRow } from '@/lib/files';
 
 export type ProgrammeRow = {
@@ -224,7 +225,7 @@ export function hydrateFromLive(
   });
 
   const courses = [...byCode.values()]
-    .map(({ accessCount: _a, ...c }) => c)
+    .map(({ accessCount: _a, ...c }) => applyCurriculumToCourse(c))
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
 
   let departments = applyProgrammes(BUILTIN_DEPARTMENTS, programmes);

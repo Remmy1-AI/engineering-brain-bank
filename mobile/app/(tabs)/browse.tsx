@@ -31,22 +31,27 @@ const CARD_W = Math.floor((SCREEN_W - GRID_PAD * 2 - GRID_GAP) / 2);
  */
 export default function BrowseScreen() {
   const insets = useSafeAreaInsets();
-  const { courses, departments } = useCatalog();
+  const { departments, getCoursesByDepartment } = useCatalog();
   const [query, setQuery] = useState('');
 
-  const courseCountFor = (deptId: string) =>
-    courses.filter((c) => c.department === deptId).length;
+  const courseCountFor = (deptId: string) => getCoursesByDepartment(deptId).length;
+
+  // Programmes with no courses yet (e.g. Industrial) stay hidden.
+  const withCourses = useMemo(
+    () => departments.filter((d) => getCoursesByDepartment(d.id).length > 0),
+    [departments, getCoursesByDepartment],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return departments;
-    return departments.filter(
+    if (!q) return withCourses;
+    return withCourses.filter(
       (d) =>
         d.name.toLowerCase().includes(q) ||
         d.short.toLowerCase().includes(q) ||
         d.code.toLowerCase().includes(q),
     );
-  }, [query, departments]);
+  }, [query, withCourses]);
 
   const heroPadTop = Math.max(insets.top, 12);
   const stickyBottom = HERO_H + SEARCH_OVERLAP;
