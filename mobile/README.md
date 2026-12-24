@@ -24,11 +24,13 @@ SMS delivery is **server-side**: Supabase Send SMS Hook → `/api/supabase-sms-h
 
 Without env, local stub OTP **`123456`** still works for UI demos.
 
-Never put `service_role` or BulkClix keys in the app binary.
+**Continue with Google** appears only when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. Owner setup: [`docs/google-signin.md`](./docs/google-signin.md). Phone OTP is unchanged.
+
+Never put `service_role`, BulkClix keys, or the Google client secret in the app binary.
 
 ## Catalog
 
-`CatalogProvider` loads published materials from Supabase (anon RLS) and hydrates courses/departments like the web app. Falls back to `data/mockCatalog.ts` if unset or empty.
+`CatalogProvider` loads published materials from Supabase (anon RLS) and hydrates courses/departments like the web app. It requests only the fields the screens use, rebuilds file URLs locally, and caches the last good catalog on device. Falls back to `data/mockCatalog.ts` if unset or empty.
 
 ## Play Store
 
@@ -41,7 +43,7 @@ Package `study.boye.brainbank`. Prep notes: [`docs/play-store.md`](./docs/play-s
 | Home | Search, courses, trending; **Continue** when signed in |
 | Browse | Department → level filter → course → materials |
 | Downloads | Guest empty; signed-in offline shelf |
-| Profile | Phone OTP · by Korle Boye · ENGINEER WITH KB |
+| Profile | Phone OTP or Google · by Korle Boye · ENGINEER WITH KB |
 
 ## Out of scope (v1)
 

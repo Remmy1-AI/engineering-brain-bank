@@ -3,14 +3,15 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 
 /**
- * Supabase client for phone OTP + published catalog (anon key only).
+ * Supabase client for phone OTP, Google OAuth, and published catalog (anon key only).
  *
  * Reads (in order):
  *   1. EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY
  *   2. BOYE_SUPABASE_URL / BOYE_SUPABASE_ANON_KEY (Cloud Agent secrets)
  *   3. expo.extra.supabaseUrl / supabaseAnonKey (from app.config.js)
  *
- * Never put service_role, access token, DB password, or Bulkclix keys in the app.
+ * Never put service_role, access token, DB password, Bulkclix keys, or the
+ * Google client secret in the app.
  * Until URL+anon are set, getSupabase() returns null and Auth/Catalog use stubs/mock.
  */
 
@@ -54,6 +55,7 @@ export function getSupabase(): SupabaseClient | null {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
+      flowType: 'pkce',
     },
   });
   return client;

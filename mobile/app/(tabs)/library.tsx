@@ -68,7 +68,7 @@ export default function LibraryScreen() {
           <View style={styles.emptyPad}>
             <EmptyState
               title="Sign in to keep downloads"
-              body="Guests can browse and open materials. Phone OTP unlocks offline saves on this device."
+              body="Guests can browse and open materials. Sign in unlocks offline saves on this device."
               action={
                 <PrimaryButton
                   label="Sign in on Profile"

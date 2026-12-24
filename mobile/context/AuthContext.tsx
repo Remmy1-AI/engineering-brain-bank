@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Linking from 'expo-linking';
 import React, {
   createContext,
   useCallback,
@@ -8,16 +9,23 @@ import React, {
   useState,
 } from 'react';
 
+import {
+  createSessionFromUrl,
+  isGoogleSignInConfigured,
+  signInWithGoogleBrowser,
+} from '@/lib/googleSignIn';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
 const STORAGE_KEY = 'brainbank.auth.stub';
 
 export type AuthUser = {
   phone: string;
+  email?: string;
   /** Stub sessions set this; live Supabase sessions use the UUID */
   id: string;
   name?: string;
   programme?: string;
+  provider?: 'phone' | 'google' | 'stub';
 };
 
 type AuthContextValue = {
@@ -25,6 +33,9 @@ type AuthContextValue = {
   isSignedIn: boolean;
   isReady: boolean;
   supabaseConfigured: boolean;
+  googleConfigured: boolean;
+  /** Google users without a programme still need the same onboarding as phone signup. */
+  needsProfileSetup: boolean;
   /** Cold-start / Profile: show splash→auth overlay */
   authGateOpen: boolean;
   /** True after first hydrate decided signed-in vs guest gate */
@@ -44,6 +55,10 @@ type AuthContextValue = {
     phone: string,
     token: string
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Browser Google OAuth via Supabase. No-ops with a clear error when unconfigured. */
+  signInWithGoogle: () => Promise<
+    { ok: true } | { ok: false; error: string; cancelled?: boolean }
+  >;
   /** Merge profile fields after signup OTP (user_metadata when live). */
   completeSignIn: (profile: {
     phone: string;
@@ -66,19 +81,43 @@ function normalizePhone(raw: string) {
   return trimmed;
 }
 
+function metaName(meta: Record<string, unknown>): string | undefined {
+  if (typeof meta.name === 'string' && meta.name.trim()) return meta.name.trim();
+  if (typeof meta.full_name === 'string' && meta.full_name.trim()) {
+    return meta.full_name.trim();
+  }
+  return undefined;
+}
+
 function userFromSession(u: {
   id: string;
-  phone?: string;
-  email?: string;
+  phone?: string | null;
+  email?: string | null;
   user_metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
 }): AuthUser {
   const meta = u.user_metadata || {};
+  const providerRaw = String(u.app_metadata?.provider || '');
+  const provider: AuthUser['provider'] = u.phone
+    ? 'phone'
+    : providerRaw === 'google' || u.email
+      ? 'google'
+      : 'phone';
   return {
     id: u.id,
-    phone: u.phone || u.email || 'signed-in',
-    name: typeof meta.name === 'string' ? meta.name : undefined,
+    phone: u.phone || '',
+    email: u.email || undefined,
+    name: metaName(meta),
     programme: typeof meta.programme === 'string' ? meta.programme : undefined,
+    provider,
   };
+}
+
+export function accountLabel(user: AuthUser | null | undefined): string {
+  if (!user) return '';
+  if (user.phone) return user.phone;
+  if (user.email) return user.email;
+  return 'signed-in';
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -91,10 +130,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authGateSkipLand, setAuthGateSkipLand] = useState(false);
   const [bootResolved, setBootResolved] = useState(false);
   const supabaseConfigured = isSupabaseConfigured();
+  const googleConfigured = isGoogleSignInConfigured();
 
   useEffect(() => {
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
+    let linking: { remove: () => void } | undefined;
 
     (async () => {
       try {
@@ -113,6 +154,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           });
           unsubscribe = () => sub.subscription.unsubscribe();
+
+          const handleUrl = async (url: string | null) => {
+            if (!url || cancelled) return;
+            if (!url.includes('google-auth') && !url.includes('code=') && !url.includes('access_token=')) {
+              return;
+            }
+            try {
+              await createSessionFromUrl(url);
+            } catch {
+              // Ignore stray links; the button flow surfaces errors.
+            }
+          };
+          const initial = await Linking.getInitialURL();
+          await handleUrl(initial);
+          linking = Linking.addEventListener('url', ({ url }) => {
+            void handleUrl(url);
+          });
         } else {
           const raw = await AsyncStorage.getItem(STORAGE_KEY);
           if (!cancelled && raw) {
@@ -129,6 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
       unsubscribe?.();
+      linking?.remove();
     };
   }, []);
 
@@ -201,11 +260,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (token.trim() !== '123456') {
         return { ok: false as const, error: 'Invalid code. Use 123456 in mock mode.' };
       }
-      await persistStub({ id: `stub-${phone}`, phone });
+      await persistStub({ id: `stub-${phone}`, phone, provider: 'stub' });
       return { ok: true as const };
     },
     [persistStub]
   );
+
+  const signInWithGoogle = useCallback(async () => {
+    return signInWithGoogleBrowser();
+  }, []);
 
   const completeSignIn = useCallback(
     async (profile: { phone: string; name?: string; programme?: string }) => {
@@ -234,10 +297,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         // Fall through to local merge if metadata update fails
         setUser((prev) => ({
-          id: prev?.id || `live-${phone}`,
-          phone,
+          id: prev?.id || `live-${phone || prev?.email || 'user'}`,
+          phone: phone || prev?.phone || '',
+          email: prev?.email,
           name: profile.name,
           programme: profile.programme,
+          provider: prev?.provider,
         }));
         return;
       }
@@ -247,6 +312,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         phone,
         name: profile.name,
         programme: profile.programme,
+        provider: 'stub',
       };
       await persistStub(next);
     },
@@ -274,7 +340,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (isSupabaseConfigured() && !__DEV__) {
         return;
       }
-      await persistStub({ id: `stub-${phone}`, phone: normalizePhone(phone) });
+      await persistStub({
+        id: `stub-${phone}`,
+        phone: normalizePhone(phone),
+        provider: 'stub',
+      });
       setAuthGateOpen(false);
     },
     [persistStub]
@@ -291,12 +361,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthGatePhase(null);
   }, []);
 
+  const needsProfileSetup = Boolean(
+    user && user.provider === 'google' && !user.programme
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       isSignedIn: Boolean(user),
       isReady,
       supabaseConfigured,
+      googleConfigured,
+      needsProfileSetup,
       authGateOpen,
       bootResolved,
       openAuthGate,
@@ -305,6 +381,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       authGateSkipLand,
       requestOtp,
       verifyOtp,
+      signInWithGoogle,
       completeSignIn,
       signOut,
       stubSignIn,
@@ -313,6 +390,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       isReady,
       supabaseConfigured,
+      googleConfigured,
+      needsProfileSetup,
       authGateOpen,
       bootResolved,
       openAuthGate,
@@ -321,6 +400,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       authGateSkipLand,
       requestOtp,
       verifyOtp,
+      signInWithGoogle,
       completeSignIn,
       signOut,
       stubSignIn,

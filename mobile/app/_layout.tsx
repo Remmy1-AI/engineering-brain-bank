@@ -43,6 +43,7 @@ function AuthGateOverlay() {
   const {
     isReady,
     isSignedIn,
+    needsProfileSetup,
     authGateOpen,
     closeAuthGate,
     authGatePhase,
@@ -70,7 +71,7 @@ function AuthGateOverlay() {
     );
   }
 
-  if (isSignedIn && returningSplash) {
+  if (isSignedIn && returningSplash && !needsProfileSetup) {
     return (
       <View style={StyleSheet.absoluteFill} pointerEvents="auto">
         <BrandSplash />
@@ -78,14 +79,24 @@ function AuthGateOverlay() {
     );
   }
 
-  if (authGateOpen && !isSignedIn) {
+  if ((authGateOpen && !isSignedIn) || needsProfileSetup) {
     return (
           <View
             style={[StyleSheet.absoluteFill, styles.gate]}
             pointerEvents="auto">
             <SplashAuth
-              initialPhase={authGatePhase === 'signup' ? 'signup' : 'signin'}
-              skipLand={authGateSkipLand || authGatePhase === 'signup'}
+              initialPhase={
+                needsProfileSetup
+                  ? 'google-profile'
+                  : authGatePhase === 'signup'
+                    ? 'signup'
+                    : 'signin'
+              }
+              skipLand={
+                needsProfileSetup ||
+                authGateSkipLand ||
+                authGatePhase === 'signup'
+              }
               onFinished={closeAuthGate}
             />
           </View>
@@ -138,17 +149,16 @@ export default function RootLayout() {
     DMSans_700Bold,
   });
 
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
+  // If custom fonts fail, keep going with the platform fonts instead of crashing.
+  const fontsReady = loaded || Boolean(error);
 
   useEffect(() => {
-    if (loaded) {
+    if (fontsReady) {
       SplashScreen.hideAsync();
     }
-  }, [loaded]);
+  }, [fontsReady]);
 
-  if (!loaded) {
+  if (!fontsReady) {
     return null;
   }
 

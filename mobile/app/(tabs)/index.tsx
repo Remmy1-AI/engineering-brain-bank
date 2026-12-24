@@ -34,22 +34,37 @@ function greetingForHour(hour: number) {
   return 'Good evening';
 }
 
-function displayName(isSignedIn: boolean, phone?: string | null, fullName?: string | null) {
+function displayName(
+  isSignedIn: boolean,
+  phone?: string | null,
+  fullName?: string | null,
+  email?: string | null
+) {
   if (!isSignedIn) return 'there';
   const first = (fullName || '').trim().split(/\s+/)[0];
   if (first) return first;
-  if (!phone) return 'there';
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length >= 4) return `…${digits.slice(-4)}`;
-  return phone;
+  if (phone) {
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length >= 4) return `…${digits.slice(-4)}`;
+    return phone;
+  }
+  if (email) return email.split('@')[0] || email;
+  return 'there';
 }
 
-function initialsFrom(isSignedIn: boolean, phone?: string | null, fullName?: string | null) {
+function initialsFrom(
+  isSignedIn: boolean,
+  phone?: string | null,
+  fullName?: string | null,
+  email?: string | null
+) {
   if (!isSignedIn) return '?';
   const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length) return parts.slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
   const digits = (phone || '').replace(/\D/g, '');
-  return digits.slice(-2) || 'BB';
+  if (digits) return digits.slice(-2);
+  const local = (email || '').trim();
+  return local.slice(0, 2).toUpperCase() || 'BB';
 }
 
 export default function HomeScreen() {
@@ -68,7 +83,7 @@ export default function HomeScreen() {
 
   const results = useMemo(() => searchCatalog(query), [query, searchCatalog]);
   const greeting = greetingForHour(new Date().getHours());
-  const name = displayName(isSignedIn, user?.phone, user?.name);
+  const name = displayName(isSignedIn, user?.phone, user?.name, user?.email);
   const continueMaterial =
     (isSignedIn && recentlyAdded[0]) || getMaterial('m2') || recentlyAdded[0];
   const continueCourse = continueMaterial
@@ -211,7 +226,7 @@ export default function HomeScreen() {
               accessibilityLabel="Profile"
               style={({ pressed }) => [styles.avatar, pressed && { opacity: 0.85 }]}>
               <Text style={styles.avatarText}>
-                {initialsFrom(isSignedIn, user?.phone, user?.name)}
+                {initialsFrom(isSignedIn, user?.phone, user?.name, user?.email)}
               </Text>
             </Pressable>
           </View>

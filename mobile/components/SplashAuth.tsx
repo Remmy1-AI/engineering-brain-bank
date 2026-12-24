@@ -20,7 +20,13 @@ import { Brand } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalog } from '@/context/CatalogContext';
 
-export type SplashAuthPhase = 'land' | 'signin' | 'otp' | 'signup' | 'signup-otp';
+export type SplashAuthPhase =
+  | 'land'
+  | 'signin'
+  | 'otp'
+  | 'signup'
+  | 'signup-otp'
+  | 'google-profile';
 
 type Props = {
   /** Force a phase (screenshots / Profile re-auth). */
@@ -41,7 +47,16 @@ export function SplashAuth({
   onFinished,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const { requestOtp, verifyOtp, supabaseConfigured, completeSignIn } = useAuth();
+  const {
+    requestOtp,
+    verifyOtp,
+    supabaseConfigured,
+    completeSignIn,
+    signInWithGoogle,
+    googleConfigured,
+    user,
+    needsProfileSetup,
+  } = useAuth();
   const { departments } = useCatalog();
 
   const [phase, setPhase] = useState<SplashAuthPhase>(
@@ -53,6 +68,13 @@ export function SplashAuth({
   const [programmeId, setProgrammeId] = useState('mechanical');
   const [busy, setBusy] = useState(false);
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+
+  useEffect(() => {
+    if (needsProfileSetup) {
+      setPhase('google-profile');
+      if (user?.name) setName(user.name);
+    }
+  }, [needsProfileSetup, user?.name]);
 
   useEffect(() => {
     if (!departments.some((d) => d.id === programmeId) && departments[0]) {
@@ -116,9 +138,36 @@ export function SplashAuth({
     onFinished();
   }
 
+  async function onGoogle() {
+    setBusy(true);
+    const res = await signInWithGoogle();
+    setBusy(false);
+    if (!res.ok) {
+      if (!res.cancelled) Alert.alert('Google sign-in failed', res.error);
+      return;
+    }
+  }
+
+  async function onGoogleProfile() {
+    if (!name.trim()) {
+      Alert.alert('Name required', 'Enter your name to continue.');
+      return;
+    }
+    setBusy(true);
+    const programme = departments.find((d) => d.id === programmeId)?.name;
+    await completeSignIn({
+      phone: user?.phone || '',
+      name: name.trim(),
+      programme,
+    });
+    setBusy(false);
+    onFinished();
+  }
+
   const programme = departments.find((d) => d.id === programmeId);
   const showOtp = phase === 'otp' || phase === 'signup-otp';
   const showSignup = phase === 'signup' || phase === 'signup-otp';
+  const showGoogleProfile = phase === 'google-profile';
   const showForm = phase !== 'land';
   const titleSize = phase === 'land' ? 40 : 28;
 
@@ -145,7 +194,60 @@ export function SplashAuth({
 
           {showForm ? (
             <Animated.View entering={FadeIn.duration(280)} style={styles.form}>
-              {showSignup ? (
+              {showGoogleProfile ? (
+                <>
+                  <Text style={styles.formEyebrow}>Finish your profile</Text>
+                  <Text style={styles.label}>Name</Text>
+                  <Field
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Your name"
+                    autoCapitalize="words"
+                  />
+                  <Text style={styles.label}>Programme</Text>
+                  <View style={styles.programmeList}>
+                    {departments
+                      .filter((d) => d.id !== 'general')
+                      .map((d) => {
+                        const active = d.id === programmeId;
+                        return (
+                          <Pressable
+                            key={d.id}
+                            onPress={() => setProgrammeId(d.id)}
+                            style={[
+                              styles.programmeChip,
+                              active && styles.programmeChipActive,
+                            ]}>
+                            <Text
+                              style={[
+                                styles.programmeChipText,
+                                active && styles.programmeChipTextActive,
+                              ]}>
+                              {d.short}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                  </View>
+                  {programme ? (
+                    <Text style={styles.programmeHint}>{programme.name}</Text>
+                  ) : null}
+                  <View style={{ marginTop: 16 }}>
+                    <Pressable
+                      onPress={onGoogleProfile}
+                      disabled={busy}
+                      style={({ pressed }) => [
+                        styles.blackBtn,
+                        pressed && styles.blackBtnPressed,
+                        busy && { opacity: 0.5 },
+                      ]}>
+                      <Text style={styles.blackBtnText}>
+                        {busy ? 'Saving…' : 'Continue'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
+              ) : showSignup ? (
                 <>
                   <Text style={styles.formEyebrow}>Create account</Text>
                   <Text style={styles.label}>Name</Text>
@@ -210,7 +312,7 @@ export function SplashAuth({
                 </>
               )}
 
-              {showOtp ? (
+              {showGoogleProfile ? null : showOtp ? (
                 <>
                   <Text style={styles.label}>Verification code</Text>
                   <Field
@@ -260,6 +362,29 @@ export function SplashAuth({
                       </Text>
                     </Pressable>
                   </View>
+                  {googleConfigured ? (
+                    <>
+                      <View style={styles.orRow}>
+                        <View style={styles.orLine} />
+                        <Text style={styles.orText}>or</Text>
+                        <View style={styles.orLine} />
+                      </View>
+                      <Pressable
+                        onPress={onGoogle}
+                        disabled={busy}
+                        style={({ pressed }) => [
+                          styles.googleBtn,
+                          pressed && styles.googleBtnPressed,
+                          busy && { opacity: 0.5 },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Continue with Google">
+                        <Text style={styles.googleBtnText}>
+                          {busy ? 'Opening Google…' : 'Continue with Google'}
+                        </Text>
+                      </Pressable>
+                    </>
+                  ) : null}
                   <Pressable
                     onPress={() => {
                       setAuthMode('signin');
@@ -289,6 +414,29 @@ export function SplashAuth({
                       </Text>
                     </Pressable>
                   </View>
+                  {googleConfigured ? (
+                    <>
+                      <View style={styles.orRow}>
+                        <View style={styles.orLine} />
+                        <Text style={styles.orText}>or</Text>
+                        <View style={styles.orLine} />
+                      </View>
+                      <Pressable
+                        onPress={onGoogle}
+                        disabled={busy}
+                        style={({ pressed }) => [
+                          styles.googleBtn,
+                          pressed && styles.googleBtnPressed,
+                          busy && { opacity: 0.5 },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Continue with Google">
+                        <Text style={styles.googleBtnText}>
+                          {busy ? 'Opening Google…' : 'Continue with Google'}
+                        </Text>
+                      </Pressable>
+                    </>
+                  ) : null}
                   <Pressable
                     onPress={() => {
                       setAuthMode('signup');
@@ -422,6 +570,41 @@ const styles = StyleSheet.create({
     fontFamily: 'DMSans_700Bold',
     fontSize: 16,
     color: Brand.textOnDark,
+  },
+  orRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  orLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Brand.border,
+  },
+  orText: {
+    fontFamily: 'DMSans_500Medium',
+    fontSize: 12,
+    color: Brand.textDim,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  googleBtn: {
+    backgroundColor: Brand.bgCard,
+    borderRadius: 999,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Brand.border,
+  },
+  googleBtnPressed: {
+    backgroundColor: Brand.bgWash,
+  },
+  googleBtnText: {
+    fontFamily: 'DMSans_700Bold',
+    fontSize: 16,
+    color: Brand.text,
   },
   signupLink: {
     flexDirection: 'row',

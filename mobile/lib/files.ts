@@ -2,6 +2,7 @@
 
 const DEFAULT_GITHUB_RAW =
   'https://raw.githubusercontent.com/Remmy1-AI/engineering-brain-bank/main/';
+const DEFAULT_R2_PUBLIC_BASE = 'https://boye.study/api/r2-file';
 
 function encodeGithubPath(path: string) {
   return String(path || '')
@@ -49,6 +50,12 @@ export function getFileUrl(
 
   if (source === 'github' || path.startsWith('materials/')) {
     return DEFAULT_GITHUB_RAW.replace(/\/?$/, '/') + encodeGithubPath(path);
+  }
+
+  if (source === 'r2') {
+    const key = path.replace(/^\/+/, '');
+    if (key) return `${DEFAULT_R2_PUBLIC_BASE}?key=${encodeURIComponent(key)}`;
+    return '';
   }
 
   if (supabaseUrl && path) {

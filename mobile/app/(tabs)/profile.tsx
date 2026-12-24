@@ -23,7 +23,7 @@ import {
   SecondaryButton,
 } from '@/components/ui';
 import { Brand } from '@/constants/Colors';
-import { useAuth } from '@/context/AuthContext';
+import { accountLabel, useAuth } from '@/context/AuthContext';
 import { useCatalog } from '@/context/CatalogContext';
 import { useLibrary } from '@/context/LibraryContext';
 import {
@@ -363,7 +363,7 @@ export default function ProfileScreen() {
               </View>
               <Text style={styles.guestName}>Guest</Text>
               <Text style={styles.guestCopy}>
-                Sign in to sync downloads and Continue across this device.
+                Sign in with phone or Google to sync downloads and Continue across this device.
               </Text>
 
             {!signingIn ? (
@@ -371,17 +371,17 @@ export default function ProfileScreen() {
                 onPress={() => openAuthGate({ phase: 'signin' })}
                 style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
                 accessibilityRole="button"
-                accessibilityLabel="Sign in with phone">
+                accessibilityLabel="Sign in">
                 <SymbolView
                   name={{
-                    ios: 'phone.fill' as any,
-                    android: 'phone' as any,
-                    web: 'phone' as any,
+                    ios: 'person.fill' as any,
+                    android: 'person' as any,
+                    web: 'person' as any,
                   }}
                   tintColor={Brand.accent}
                   size={18}
                 />
-                <Text style={styles.ctaText}>Sign in with phone</Text>
+                <Text style={styles.ctaText}>Sign in</Text>
               </Pressable>
             ) : (
                 <View style={styles.otpPanel}>
@@ -519,10 +519,14 @@ export default function ProfileScreen() {
             <View style={styles.signedHeroCopy}>
               <Text style={styles.eyebrow}>Signed in</Text>
               <Text style={styles.heroTitle} numberOfLines={1}>
-                {user?.name || maskPhone(user?.phone)}
+                {user?.name || (user?.phone ? maskPhone(user.phone) : accountLabel(user))}
               </Text>
               <Text style={styles.heroSub} numberOfLines={1}>
-                {user?.name ? maskPhone(user?.phone) : user?.programme ?? ''}
+                {user?.name
+                  ? user.phone
+                    ? maskPhone(user.phone)
+                    : user.email || user.programme || ''
+                  : user?.programme ?? ''}
               </Text>
             </View>
           </View>
