@@ -255,7 +255,7 @@ export function SplashAuth({
                     onChangeText={setCode}
                     keyboardType="number-pad"
                     placeholder={supabaseConfigured ? '6-digit code' : '123456'}
-                    maxLength={8}
+                    maxLength={6}
                     autoComplete="one-time-code"
                   />
                   {info ? <Text style={styles.infoText}>{info}</Text> : null}
