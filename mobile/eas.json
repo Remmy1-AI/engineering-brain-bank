@@ -21,7 +21,10 @@
       "android": {
         "buildType": "app-bundle"
       },
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1026462754745-ut6a3en7v84ej1ab4ntfoad4j3ujhg1f.apps.googleusercontent.com"
+      }
     }
   },
   "submit": {
