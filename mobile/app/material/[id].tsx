@@ -60,7 +60,7 @@ export default function MaterialScreen() {
     if (!isSignedIn) {
       Alert.alert(
         'Sign in required',
-        'Download and Library save need phone OTP. Guests can still Open materials.',
+        'Download and Library save need you to sign in. Guests can still Open materials.',
         [
           { text: 'Cancel', style: 'cancel' },
           {

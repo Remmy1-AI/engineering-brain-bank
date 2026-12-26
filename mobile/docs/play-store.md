@@ -29,8 +29,8 @@
 1. `eas build -p android --profile preview` → internal sideload smoke (OTP + catalog)
 2. `eas build -p android --profile production` → AAB
 3. `eas submit -p android --profile production` → Play **internal** track (draft)
-4. Closed testing → production when OTP SMS (BulkClix) is verified on device
+4. Closed testing → production when email OTP (and Google, if enabled) is verified on device
 
-## OTP dependency
+## Auth dependency
 
-Live SMS requires BulkClix + Supabase Send SMS Hook (see `bulkclix-otp.md`). Catalog + anon auth wiring can ship to internal testing before SMS is green; mark “SMS pending” in release notes if needed.
+The next build uses email 6-digit OTP + optional Google (see `auth-setup.md`). Live Play **1.0.0 (3)** still uses phone SMS, so keep BulkClix + the Send SMS Hook until that build is replaced (`bulkclix-otp.md`).

@@ -4,7 +4,8 @@
  * Prefers EXPO_PUBLIC_* (EAS / local .env). Falls back to BOYE_* Cloud Agent secrets
  * so agents can run without writing values into the repo.
  *
- * NEVER put service_role, access token, DB password, or Bulkclix keys here.
+ * NEVER put service_role, access token, DB password, Bulkclix keys, or the
+ * Google OAuth client secret here.
  */
 const appJson = require('./app.json');
 
@@ -22,8 +23,17 @@ function readPublicSupabase() {
   return { url, anonKey };
 }
 
+function readGoogleWebClientId() {
+  return (
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ||
+    process.env.BOYE_GOOGLE_WEB_CLIENT_ID ||
+    ''
+  ).trim();
+}
+
 module.exports = () => {
   const { url, anonKey } = readPublicSupabase();
+  const googleWebClientId = readGoogleWebClientId();
   const base = appJson.expo;
 
   return {
@@ -34,6 +44,7 @@ module.exports = () => {
         ...(base.extra || {}),
         supabaseUrl: url || '',
         supabaseAnonKey: anonKey || '',
+        googleWebClientId: googleWebClientId || '',
         eas: {
           ...(base.extra && base.extra.eas ? base.extra.eas : {}),
           projectId: (base.extra && base.extra.eas && base.extra.eas.projectId) || undefined,

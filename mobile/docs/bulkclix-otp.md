@@ -3,6 +3,8 @@
 **Sender / display name:** `Brain Bank`  
 **Auth model:** Supabase Phone OTP (app) + BulkClix SMS delivery (server)
 
+The next mobile build uses email OTP + Google instead of phone. Keep this server hook until Play build **1.0.0 (3)** is replaced, because that live app still sends phone OTP.
+
 ## Secrets (never in the Expo client or git)
 
 | Name | Where | Role |

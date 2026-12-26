@@ -21,7 +21,7 @@ import {
   type Material,
 } from '@/data/mockCatalog';
 import { coursesForProgramme } from '@/lib/curriculum';
-import { fetchLiveCatalog } from '@/lib/fetchCatalog';
+import { fetchLiveCatalog, readCatalogCache } from '@/lib/fetchCatalog';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 type CatalogSource = 'mock' | 'live';
@@ -61,13 +61,21 @@ function buildHelpers(
   courses: Course[],
   materials: Material[]
 ) {
+  const materialById = new Map(materials.map((m) => [m.id, m]));
+  const materialsByCourse = new Map<string, Material[]>();
+  for (const m of materials) {
+    const list = materialsByCourse.get(m.courseId);
+    if (list) list.push(m);
+    else materialsByCourse.set(m.courseId, [m]);
+  }
+
   const getDepartment = (id: string) => departments.find((d) => d.id === id);
   const getCoursesByDepartment = (deptId: string) =>
     coursesForProgramme(deptId, courses);
   const getCourse = (id: string) => courses.find((c) => c.id === id);
   const getMaterialsByCourse = (courseId: string) =>
-    materials.filter((m) => m.courseId === courseId);
-  const getMaterial = (id: string) => materials.find((m) => m.id === id);
+    materialsByCourse.get(courseId) ?? [];
+  const getMaterial = (id: string) => materialById.get(id);
   const searchCatalog = (query: string) => {
     const q = query.trim().toLowerCase();
     if (!q) return { courses: [] as Course[], materials: [] as Material[] };
@@ -110,6 +118,19 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [courses, setCourses] = useState(mockCourses);
   const [materials, setMaterials] = useState(mockMaterials);
 
+  const applyLive = useCallback((live: {
+    departments: Department[];
+    courses: Course[];
+    materials: Material[];
+    materialCount: number;
+  }) => {
+    setDepartments(live.departments);
+    setCourses(live.courses);
+    setMaterials(live.materials);
+    setSource('live');
+    setError(null);
+  }, []);
+
   const refresh = useCallback(async () => {
     if (!isSupabaseConfigured()) {
       setSource('mock');
@@ -127,24 +148,33 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         setSource('mock');
         setError('Live catalog returned 0 materials — showing mock.');
       } else {
-        setDepartments(live.departments);
-        setCourses(live.courses);
-        setMaterials(live.materials);
-        setSource('live');
-        setError(null);
+        applyLive(live);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Catalog load failed';
       setError(msg);
-      setSource('mock');
+      setSource((prev) => (prev === 'live' ? 'live' : 'mock'));
     } finally {
       setReady(true);
     }
-  }, []);
+  }, [applyLive]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      if (isSupabaseConfigured()) {
+        const cached = await readCatalogCache();
+        if (!cancelled && cached && cached.materialCount > 0) {
+          applyLive(cached);
+          setReady(true);
+        }
+      }
+      if (!cancelled) await refresh();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [applyLive, refresh]);
 
   const helpers = useMemo(
     () => buildHelpers(departments, courses, materials),
