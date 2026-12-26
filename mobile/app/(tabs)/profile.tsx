@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Alert,
   Dimensions,
@@ -15,13 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  Field,
-  GhostButton,
-  Muted,
-  PrimaryButton,
-  SecondaryButton,
-} from '@/components/ui';
+import { PrimaryButton } from '@/components/ui';
 import { Brand } from '@/constants/Colors';
 import { accountLabel, useAuth } from '@/context/AuthContext';
 import { useCatalog } from '@/context/CatalogContext';
@@ -95,25 +89,10 @@ function MenuIconView({
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const heroPadTop = Math.max(insets.top, 12);
-  const {
-    isSignedIn,
-    user,
-    supabaseConfigured,
-    requestOtp,
-    verifyOtp,
-    signOut,
-    stubSignIn,
-    openAuthGate,
-  } = useAuth();
+  const { isSignedIn, user, signOut, openAuthGate } = useAuth();
   const { getMaterial, materialTypes, recentlyAdded, source } = useCatalog();
   const { downloads } = useLibrary();
   const isLive = source === 'live';
-
-  const [phone, setPhone] = useState('+233');
-  const [code, setCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
 
   const continueItems = useMemo(() => {
     if (source === 'live') {
@@ -124,36 +103,6 @@ export default function ProfileScreen() {
       .filter((m): m is NonNullable<typeof m> => Boolean(m))
       .slice(0, 4);
   }, [source, recentlyAdded, getMaterial]);
-
-  async function onSendOtp() {
-    setBusy(true);
-    const res = await requestOtp(phone);
-    setBusy(false);
-    if (!res.ok) {
-      Alert.alert('Could not send code', res.error);
-      return;
-    }
-    setOtpSent(true);
-    Alert.alert(
-      'Code sent',
-      supabaseConfigured
-        ? 'Check your SMS for the verification code.'
-        : 'Mock mode: use code 123456.'
-    );
-  }
-
-  async function onVerify() {
-    setBusy(true);
-    const res = await verifyOtp(phone, code);
-    setBusy(false);
-    if (!res.ok) {
-      Alert.alert('Verification failed', res.error);
-      return;
-    }
-    setCode('');
-    setOtpSent(false);
-    setSigningIn(false);
-  }
 
   async function onShareApp() {
     const message = `${Brand.appName} — engineering materials by Korle Boye. ${Brand.siteUrl}`;
@@ -363,10 +312,9 @@ export default function ProfileScreen() {
               </View>
               <Text style={styles.guestName}>Guest</Text>
               <Text style={styles.guestCopy}>
-                Sign in with phone or Google to sync downloads and Continue across this device.
+                Sign in with email or Google to sync downloads and Continue across this device.
               </Text>
 
-            {!signingIn ? (
               <Pressable
                 onPress={() => openAuthGate({ phase: 'signin' })}
                 style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
@@ -383,74 +331,6 @@ export default function ProfileScreen() {
                 />
                 <Text style={styles.ctaText}>Sign in</Text>
               </Pressable>
-            ) : (
-                <View style={styles.otpPanel}>
-                  <Text style={styles.label}>Phone</Text>
-                  <Field
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                    placeholder="+233XXXXXXXXX"
-                    autoComplete="tel"
-                  />
-
-                  {!otpSent ? (
-                    <View style={{ marginTop: 14 }}>
-                      <PrimaryButton label="Send code" onPress={onSendOtp} loading={busy} />
-                    </View>
-                  ) : (
-                    <>
-                      <Text style={styles.label}>Verification code</Text>
-                      <Field
-                        value={code}
-                        onChangeText={setCode}
-                        keyboardType="number-pad"
-                        placeholder={supabaseConfigured ? '6-digit code' : '123456'}
-                        maxLength={8}
-                      />
-                      <View style={{ marginTop: 14, gap: 10 }}>
-                        <PrimaryButton
-                          label="Verify & sign in"
-                          onPress={onVerify}
-                          loading={busy}
-                        />
-                        <GhostButton
-                          label="Resend / change number"
-                          onPress={() => {
-                            setOtpSent(false);
-                            setCode('');
-                          }}
-                        />
-                      </View>
-                    </>
-                  )}
-
-                  {!supabaseConfigured ? (
-                    <View style={styles.devBox}>
-                      <Muted>
-                        Supabase env not set — mock OTP accepts 123456, or stub sign-in.
-                      </Muted>
-                      <View style={{ marginTop: 10 }}>
-                        <SecondaryButton
-                          label="Stub sign-in (dev)"
-                          onPress={() => stubSignIn(phone || '+233241234567')}
-                        />
-                      </View>
-                    </View>
-                  ) : null}
-
-                  <View style={{ marginTop: 12, alignItems: 'center' }}>
-                    <GhostButton
-                      label="Cancel"
-                      onPress={() => {
-                        setSigningIn(false);
-                        setOtpSent(false);
-                        setCode('');
-                      }}
-                    />
-                  </View>
-                </View>
-              )}
             </View>
 
             <View style={styles.list}>
@@ -519,14 +399,12 @@ export default function ProfileScreen() {
             <View style={styles.signedHeroCopy}>
               <Text style={styles.eyebrow}>Signed in</Text>
               <Text style={styles.heroTitle} numberOfLines={1}>
-                {user?.name || (user?.phone ? maskPhone(user.phone) : accountLabel(user))}
+                {user?.name || accountLabel(user)}
               </Text>
               <Text style={styles.heroSub} numberOfLines={1}>
-                {user?.name
-                  ? user.phone
-                    ? maskPhone(user.phone)
-                    : user.email || user.programme || ''
-                  : user?.programme ?? ''}
+                {[user?.email || (user?.phone ? maskPhone(user.phone) : ''), user?.programme]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
             </View>
           </View>

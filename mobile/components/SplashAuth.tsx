@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,31 +14,24 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Field, GhostButton, PrimaryButton } from '@/components/ui';
+import { Field } from '@/components/ui';
 import { Brand } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { useCatalog } from '@/context/CatalogContext';
 
-export type SplashAuthPhase =
-  | 'land'
-  | 'signin'
-  | 'otp'
-  | 'signup'
-  | 'signup-otp'
-  | 'google-profile';
+export type SplashAuthPhase = 'land' | 'email' | 'otp' | 'profile';
 
 type Props = {
-  /** Force a phase (screenshots / Profile re-auth). */
   initialPhase?: SplashAuthPhase;
-  /** Skip land hold when jumping straight into a form. */
   skipLand?: boolean;
   onFinished: () => void;
 };
 
+const RESEND_SECONDS = 60;
+
 /**
  * Splash → auth gate.
- * One vertically centered column: wordmark → section → fields → CTA → links.
- * by Korle Boye pinned to the bottom.
+ * Email OTP or Google for both new and returning students.
  */
 export function SplashAuth({
   initialPhase = 'land',
@@ -48,8 +40,8 @@ export function SplashAuth({
 }: Props) {
   const insets = useSafeAreaInsets();
   const {
-    requestOtp,
-    verifyOtp,
+    requestEmailOtp,
+    verifyEmailOtp,
     supabaseConfigured,
     completeSignIn,
     signInWithGoogle,
@@ -60,18 +52,20 @@ export function SplashAuth({
   const { departments } = useCatalog();
 
   const [phase, setPhase] = useState<SplashAuthPhase>(
-    skipLand ? (initialPhase === 'land' ? 'signin' : initialPhase) : 'land'
+    skipLand ? (initialPhase === 'land' ? 'email' : initialPhase) : 'land'
   );
-  const [phone, setPhone] = useState('+233');
+  const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [programmeId, setProgrammeId] = useState('mechanical');
   const [busy, setBusy] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
 
   useEffect(() => {
     if (needsProfileSetup) {
-      setPhase('google-profile');
+      setPhase('profile');
       if (user?.name) setName(user.name);
     }
   }, [needsProfileSetup, user?.name]);
@@ -82,11 +76,17 @@ export function SplashAuth({
     }
   }, [departments, programmeId]);
 
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
   const creditOpacity = useSharedValue(skipLand ? 0.55 : 1);
 
   useEffect(() => {
     if (skipLand) return;
-    const next = initialPhase !== 'land' ? initialPhase : 'signin';
+    const next = initialPhase !== 'land' ? initialPhase : 'email';
     const delay = initialPhase !== 'land' ? 900 : 1400;
     const t = setTimeout(() => {
       setPhase(next);
@@ -100,63 +100,58 @@ export function SplashAuth({
     opacity: creditOpacity.value,
   }));
 
-  async function sendCode(nextMode: 'signin' | 'signup') {
+  async function sendCode() {
+    setError(null);
+    setInfo(null);
     setBusy(true);
-    const res = await requestOtp(phone);
+    const res = await requestEmailOtp(email);
     setBusy(false);
     if (!res.ok) {
-      Alert.alert('Could not send code', res.error);
+      setError(res.error);
       return;
     }
-    setAuthMode(nextMode);
     setCode('');
-    setPhase(nextMode === 'signup' ? 'signup-otp' : 'otp');
-    Alert.alert(
-      'Code sent',
+    setPhase('otp');
+    setResendIn(RESEND_SECONDS);
+    setInfo(
       supabaseConfigured
-        ? 'Check your SMS for the verification code.'
+        ? `We sent a 6-digit code to ${email.trim().toLowerCase()}.`
         : 'Mock mode: use code 123456.'
     );
   }
 
   async function onVerify() {
+    setError(null);
     setBusy(true);
-    const res = await verifyOtp(phone, code);
+    const res = await verifyEmailOtp(email, code);
     setBusy(false);
     if (!res.ok) {
-      Alert.alert('Verification failed', res.error);
+      setError(res.error);
       return;
     }
-    if (authMode === 'signup') {
-      const programme = departments.find((d) => d.id === programmeId)?.name;
-      await completeSignIn({
-        phone,
-        name: name.trim() || undefined,
-        programme,
-      });
-    }
-    onFinished();
+    // Profile step is driven by needsProfileSetup after the session lands.
   }
 
   async function onGoogle() {
+    setError(null);
     setBusy(true);
     const res = await signInWithGoogle();
     setBusy(false);
     if (!res.ok) {
-      if (!res.cancelled) Alert.alert('Google sign-in failed', res.error);
+      if (!res.cancelled) setError(res.error);
       return;
     }
   }
 
-  async function onGoogleProfile() {
+  async function onSaveProfile() {
     if (!name.trim()) {
-      Alert.alert('Name required', 'Enter your name to continue.');
+      setError('Enter your name to continue.');
       return;
     }
+    setError(null);
     setBusy(true);
     const programme = departments.find((d) => d.id === programmeId)?.name;
     await completeSignIn({
-      phone: user?.phone || '',
       name: name.trim(),
       programme,
     });
@@ -165,9 +160,6 @@ export function SplashAuth({
   }
 
   const programme = departments.find((d) => d.id === programmeId);
-  const showOtp = phase === 'otp' || phase === 'signup-otp';
-  const showSignup = phase === 'signup' || phase === 'signup-otp';
-  const showGoogleProfile = phase === 'google-profile';
   const showForm = phase !== 'land';
   const titleSize = phase === 'land' ? 40 : 28;
 
@@ -194,9 +186,12 @@ export function SplashAuth({
 
           {showForm ? (
             <Animated.View entering={FadeIn.duration(280)} style={styles.form}>
-              {showGoogleProfile ? (
+              {phase === 'profile' ? (
                 <>
                   <Text style={styles.formEyebrow}>Finish your profile</Text>
+                  <Text style={styles.helper}>
+                    One quick step, then you stay signed in on this phone.
+                  </Text>
                   <Text style={styles.label}>Name</Text>
                   <Field
                     value={name}
@@ -232,9 +227,10 @@ export function SplashAuth({
                   {programme ? (
                     <Text style={styles.programmeHint}>{programme.name}</Text>
                   ) : null}
+                  {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   <View style={{ marginTop: 16 }}>
                     <Pressable
-                      onPress={onGoogleProfile}
+                      onPress={onSaveProfile}
                       disabled={busy}
                       style={({ pressed }) => [
                         styles.blackBtn,
@@ -247,73 +243,12 @@ export function SplashAuth({
                     </Pressable>
                   </View>
                 </>
-              ) : showSignup ? (
+              ) : phase === 'otp' ? (
                 <>
-                  <Text style={styles.formEyebrow}>Create account</Text>
-                  <Text style={styles.label}>Name</Text>
-                  <Field
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Your name"
-                    autoCapitalize="words"
-                    editable={!showOtp}
-                  />
-                  <Text style={styles.label}>Programme</Text>
-                  <View style={styles.programmeList}>
-                    {departments
-                      .filter((d) => d.id !== 'general')
-                      .map((d) => {
-                        const active = d.id === programmeId;
-                        return (
-                          <Pressable
-                            key={d.id}
-                            disabled={showOtp}
-                            onPress={() => setProgrammeId(d.id)}
-                            style={[
-                              styles.programmeChip,
-                              active && styles.programmeChipActive,
-                            ]}>
-                            <Text
-                              style={[
-                                styles.programmeChipText,
-                                active && styles.programmeChipTextActive,
-                              ]}>
-                              {d.short}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                  </View>
-                  {programme ? (
-                    <Text style={styles.programmeHint}>{programme.name}</Text>
-                  ) : null}
-                  <Text style={styles.label}>Phone</Text>
-                  <Field
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                    placeholder="+233XXXXXXXXX"
-                    autoComplete="tel"
-                    editable={!showOtp}
-                  />
-                </>
-              ) : (
-                <>
-                  <Text style={styles.formEyebrow}>Sign in</Text>
-                  <Text style={styles.label}>Phone number</Text>
-                  <Field
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                    placeholder="+233XXXXXXXXX"
-                    autoComplete="tel"
-                    editable={!showOtp}
-                  />
-                </>
-              )}
-
-              {showGoogleProfile ? null : showOtp ? (
-                <>
+                  <Text style={styles.formEyebrow}>Check your email</Text>
+                  <Text style={styles.helper}>
+                    Enter the 6-digit code sent to {email.trim().toLowerCase()}.
+                  </Text>
                   <Text style={styles.label}>Verification code</Text>
                   <Field
                     value={code}
@@ -321,36 +256,13 @@ export function SplashAuth({
                     keyboardType="number-pad"
                     placeholder={supabaseConfigured ? '6-digit code' : '123456'}
                     maxLength={8}
+                    autoComplete="one-time-code"
                   />
-                  <View style={{ marginTop: 16 }}>
-                    <PrimaryButton
-                      label="Verify & continue"
-                      onPress={onVerify}
-                      loading={busy}
-                    />
-                  </View>
-                  <View style={styles.linkRow}>
-                    <GhostButton label="Resend code" onPress={() => sendCode(authMode)} />
-                    <GhostButton
-                      label="Change number"
-                      onPress={() => {
-                        setCode('');
-                        setPhase(authMode === 'signup' ? 'signup' : 'signin');
-                      }}
-                    />
-                  </View>
-                </>
-              ) : showSignup ? (
-                <>
+                  {info ? <Text style={styles.infoText}>{info}</Text> : null}
+                  {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   <View style={{ marginTop: 16 }}>
                     <Pressable
-                      onPress={() => {
-                        if (!name.trim()) {
-                          Alert.alert('Name required', 'Enter your name to sign up.');
-                          return;
-                        }
-                        sendCode('signup');
-                      }}
+                      onPress={onVerify}
                       disabled={busy}
                       style={({ pressed }) => [
                         styles.blackBtn,
@@ -358,51 +270,57 @@ export function SplashAuth({
                         busy && { opacity: 0.5 },
                       ]}>
                       <Text style={styles.blackBtnText}>
-                        {busy ? 'Sending…' : 'Send code'}
+                        {busy ? 'Checking…' : 'Verify & continue'}
                       </Text>
                     </Pressable>
                   </View>
-                  {googleConfigured ? (
-                    <>
-                      <View style={styles.orRow}>
-                        <View style={styles.orLine} />
-                        <Text style={styles.orText}>or</Text>
-                        <View style={styles.orLine} />
-                      </View>
-                      <Pressable
-                        onPress={onGoogle}
-                        disabled={busy}
-                        style={({ pressed }) => [
-                          styles.googleBtn,
-                          pressed && styles.googleBtnPressed,
-                          busy && { opacity: 0.5 },
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Continue with Google">
-                        <Text style={styles.googleBtnText}>
-                          {busy ? 'Opening Google…' : 'Continue with Google'}
-                        </Text>
-                      </Pressable>
-                    </>
-                  ) : null}
-                  <Pressable
-                    onPress={() => {
-                      setAuthMode('signin');
-                      setPhase('signin');
-                    }}
-                    style={styles.signupLink}>
-                    <Text style={styles.signupLinkMuted}>Have an account?</Text>
-                    <Text style={styles.signupLinkText}>Sign in</Text>
-                  </Pressable>
-                  <Pressable onPress={onFinished} style={styles.guestLink}>
-                    <Text style={styles.guestLinkText}>Browse as guest</Text>
-                  </Pressable>
+                  <View style={styles.linkRow}>
+                    <Pressable
+                      onPress={sendCode}
+                      disabled={busy || resendIn > 0}
+                      accessibilityRole="button"
+                      accessibilityLabel="Resend code">
+                      <Text
+                        style={[
+                          styles.resendText,
+                          (busy || resendIn > 0) && styles.resendDisabled,
+                        ]}>
+                        {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        setCode('');
+                        setError(null);
+                        setInfo(null);
+                        setPhase('email');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Change email">
+                      <Text style={styles.resendText}>Change email</Text>
+                    </Pressable>
+                  </View>
                 </>
               ) : (
                 <>
+                  <Text style={styles.formEyebrow}>Sign in or create an account</Text>
+                  <Text style={styles.helper}>
+                    Use your email. New and returning students use the same screen.
+                  </Text>
+                  <Text style={styles.label}>Email</Text>
+                  <Field
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    placeholder="you@gmail.com"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                  {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   <View style={{ marginTop: 16 }}>
                     <Pressable
-                      onPress={() => sendCode('signin')}
+                      onPress={sendCode}
                       disabled={busy}
                       style={({ pressed }) => [
                         styles.blackBtn,
@@ -437,17 +355,6 @@ export function SplashAuth({
                       </Pressable>
                     </>
                   ) : null}
-                  <Pressable
-                    onPress={() => {
-                      setAuthMode('signup');
-                      setPhase('signup');
-                    }}
-                    style={styles.signupLink}
-                    accessibilityRole="button"
-                    accessibilityLabel="Sign up">
-                    <Text style={styles.signupLinkMuted}>New here?</Text>
-                    <Text style={styles.signupLinkText}>Sign up</Text>
-                  </Pressable>
                   <Pressable onPress={onFinished} style={styles.guestLink}>
                     <Text style={styles.guestLinkText}>Browse as guest</Text>
                   </Pressable>
@@ -481,7 +388,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
   },
-  /** Single column: wordmark → form. Tight gap. Centered as a unit. */
   stack: {
     width: '100%',
     maxWidth: 400,
@@ -518,6 +424,13 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: Brand.textMuted,
     marginBottom: 2,
+  },
+  helper: {
+    fontFamily: 'DMSans_400Regular',
+    fontSize: 14,
+    color: Brand.textMuted,
+    lineHeight: 20,
+    marginTop: 6,
   },
   label: {
     fontFamily: 'DMSans_500Medium',
@@ -556,6 +469,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Brand.textDim,
     marginTop: 8,
+  },
+  errorText: {
+    fontFamily: 'DMSans_500Medium',
+    fontSize: 13,
+    color: Brand.crestRed,
+    marginTop: 10,
+  },
+  infoText: {
+    fontFamily: 'DMSans_400Regular',
+    fontSize: 13,
+    color: Brand.textMuted,
+    marginTop: 10,
   },
   blackBtn: {
     backgroundColor: Brand.heroBg,
@@ -606,26 +531,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Brand.text,
   },
-  signupLink: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 16,
-  },
-  signupLinkMuted: {
-    fontFamily: 'DMSans_400Regular',
-    fontSize: 14,
-    color: Brand.textMuted,
-  },
-  signupLinkText: {
-    fontFamily: 'DMSans_700Bold',
-    fontSize: 14,
-    color: Brand.accent,
-  },
   guestLink: {
     alignItems: 'center',
-    marginTop: 14,
+    marginTop: 18,
     paddingVertical: 4,
   },
   guestLinkText: {
@@ -637,6 +545,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 16,
+  },
+  resendText: {
+    fontFamily: 'DMSans_700Bold',
+    fontSize: 14,
+    color: Brand.accent,
+  },
+  resendDisabled: {
+    color: Brand.textDim,
   },
   bottom: {
     alignItems: 'center',

@@ -1,6 +1,6 @@
 # Brain Bank (Expo · Android first)
 
-Mobile MVP for **KB'S BRAIN BANK** under **ENGINEER WITH KB**. Guests browse and open materials; phone OTP unlocks downloads and Continue / Library.
+Mobile MVP for **KB'S BRAIN BANK** under **ENGINEER WITH KB**. Guests browse and open materials; email OTP or Google unlocks downloads and Continue / Library.
 
 Live web (unchanged): https://boye.study
 
@@ -16,17 +16,19 @@ Then press `a` for Android emulator, scan the QR with Expo Go on a device, or `w
 
 Cloud Agents with `BOYE_SUPABASE_URL` + `BOYE_SUPABASE_ANON_KEY` inject automatically via `app.config.js` (no committed secrets).
 
-## Auth (Supabase Phone + BulkClix SMS)
+## Auth (email OTP + Google)
 
-When URL + anon are configured, the app uses live `signInWithOtp` / `verifyOtp`.
+When URL + anon are configured, the app uses live email OTP: `signInWithOtp({ email })` then `verifyOtp({ email, token, type: 'email' })`. New and returning students use the same screen.
 
-SMS delivery is **server-side**: Supabase Send SMS Hook → `/api/supabase-sms-hook` → BulkClix, sender display name **Brain Bank**. See [`docs/bulkclix-otp.md`](./docs/bulkclix-otp.md).
+**Continue with Google** appears only when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set.
 
 Without env, local stub OTP **`123456`** still works for UI demos.
 
-**Continue with Google** appears only when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. Owner setup: [`docs/google-signin.md`](./docs/google-signin.md). Phone OTP is unchanged.
+Owner setup: [`docs/auth-setup.md`](./docs/auth-setup.md).
 
-Never put `service_role`, BulkClix keys, or the Google client secret in the app binary.
+The live Play build **1.0.0 (3)** still uses phone SMS. Leave the server hook in place until the new build ships: [`docs/bulkclix-otp.md`](./docs/bulkclix-otp.md).
+
+Never put `service_role`, BulkClix keys, SMTP keys, or the Google client secret in the app binary.
 
 ## Catalog
 
@@ -43,7 +45,7 @@ Package `study.boye.brainbank`. Prep notes: [`docs/play-store.md`](./docs/play-s
 | Home | Search, courses, trending; **Continue** when signed in |
 | Browse | Department → level filter → course → materials |
 | Downloads | Guest empty; signed-in offline shelf |
-| Profile | Phone OTP or Google · by Korle Boye · ENGINEER WITH KB |
+| Profile | Email OTP or Google · by Korle Boye · ENGINEER WITH KB |
 
 ## Out of scope (v1)
 

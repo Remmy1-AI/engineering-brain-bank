@@ -85,18 +85,8 @@ function AuthGateOverlay() {
             style={[StyleSheet.absoluteFill, styles.gate]}
             pointerEvents="auto">
             <SplashAuth
-              initialPhase={
-                needsProfileSetup
-                  ? 'google-profile'
-                  : authGatePhase === 'signup'
-                    ? 'signup'
-                    : 'signin'
-              }
-              skipLand={
-                needsProfileSetup ||
-                authGateSkipLand ||
-                authGatePhase === 'signup'
-              }
+              initialPhase={needsProfileSetup ? 'profile' : 'email'}
+              skipLand={needsProfileSetup || authGateSkipLand}
               onFinished={closeAuthGate}
             />
           </View>

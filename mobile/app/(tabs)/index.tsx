@@ -43,12 +43,12 @@ function displayName(
   if (!isSignedIn) return 'there';
   const first = (fullName || '').trim().split(/\s+/)[0];
   if (first) return first;
+  if (email) return email.split('@')[0] || email;
   if (phone) {
     const digits = phone.replace(/\D/g, '');
     if (digits.length >= 4) return `…${digits.slice(-4)}`;
     return phone;
   }
-  if (email) return email.split('@')[0] || email;
   return 'there';
 }
 
@@ -61,10 +61,10 @@ function initialsFrom(
   if (!isSignedIn) return '?';
   const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length) return parts.slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
-  const digits = (phone || '').replace(/\D/g, '');
-  if (digits) return digits.slice(-2);
   const local = (email || '').trim();
-  return local.slice(0, 2).toUpperCase() || 'BB';
+  if (local) return local.slice(0, 2).toUpperCase();
+  const digits = (phone || '').replace(/\D/g, '');
+  return digits.slice(-2) || 'BB';
 }
 
 export default function HomeScreen() {

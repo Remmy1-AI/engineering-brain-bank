@@ -3,7 +3,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 
 /**
- * Supabase client for phone OTP, Google OAuth, and published catalog (anon key only).
+ * Supabase client for email OTP, Google OAuth, and published catalog (anon key only).
+ * Sessions persist in AsyncStorage and refresh automatically so students stay signed in.
  *
  * Reads (in order):
  *   1. EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY
