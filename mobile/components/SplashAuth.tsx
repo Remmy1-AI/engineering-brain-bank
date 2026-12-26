@@ -60,7 +60,6 @@ export function SplashAuth({
   const [programmeId, setProgrammeId] = useState('mechanical');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
 
   useEffect(() => {
@@ -102,7 +101,6 @@ export function SplashAuth({
 
   async function sendCode() {
     setError(null);
-    setInfo(null);
     setBusy(true);
     const res = await requestEmailOtp(email);
     setBusy(false);
@@ -113,11 +111,6 @@ export function SplashAuth({
     setCode('');
     setPhase('otp');
     setResendIn(RESEND_SECONDS);
-    setInfo(
-      supabaseConfigured
-        ? `We sent a 6-digit code to ${email.trim().toLowerCase()}.`
-        : 'Mock mode: use code 123456.'
-    );
   }
 
   async function onVerify() {
@@ -159,7 +152,6 @@ export function SplashAuth({
     onFinished();
   }
 
-  const programme = departments.find((d) => d.id === programmeId);
   const showForm = phase !== 'land';
   const titleSize = phase === 'land' ? 40 : 28;
 
@@ -188,19 +180,15 @@ export function SplashAuth({
             <Animated.View entering={FadeIn.duration(280)} style={styles.form}>
               {phase === 'profile' ? (
                 <>
-                  <Text style={styles.formEyebrow}>Finish your profile</Text>
-                  <Text style={styles.helper}>
-                    One quick step, then you stay signed in on this phone.
-                  </Text>
-                  <Text style={styles.label}>Name</Text>
+                  <Text style={styles.screenTitle}>Your profile</Text>
                   <Field
                     value={name}
                     onChangeText={setName}
                     placeholder="Your name"
                     autoCapitalize="words"
+                    accessibilityLabel="Your name"
                   />
-                  <Text style={styles.label}>Programme</Text>
-                  <View style={styles.programmeList}>
+                  <View style={[styles.programmeList, { marginTop: 12 }]}>
                     {departments
                       .filter((d) => d.id !== 'general')
                       .map((d) => {
@@ -209,6 +197,8 @@ export function SplashAuth({
                           <Pressable
                             key={d.id}
                             onPress={() => setProgrammeId(d.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={d.name}
                             style={[
                               styles.programmeChip,
                               active && styles.programmeChipActive,
@@ -224,9 +214,6 @@ export function SplashAuth({
                         );
                       })}
                   </View>
-                  {programme ? (
-                    <Text style={styles.programmeHint}>{programme.name}</Text>
-                  ) : null}
                   {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   <View style={{ marginTop: 16 }}>
                     <Pressable
@@ -245,11 +232,10 @@ export function SplashAuth({
                 </>
               ) : phase === 'otp' ? (
                 <>
-                  <Text style={styles.formEyebrow}>Check your email</Text>
-                  <Text style={styles.helper}>
-                    Enter the 6-digit code sent to {email.trim().toLowerCase()}.
+                  <Text style={styles.screenTitle}>Enter code</Text>
+                  <Text style={styles.sentTo}>
+                    Sent to {email.trim().toLowerCase()}
                   </Text>
-                  <Text style={styles.label}>Verification code</Text>
                   <Field
                     value={code}
                     onChangeText={setCode}
@@ -257,8 +243,8 @@ export function SplashAuth({
                     placeholder={supabaseConfigured ? '6-digit code' : '123456'}
                     maxLength={6}
                     autoComplete="one-time-code"
+                    accessibilityLabel="6-digit code"
                   />
-                  {info ? <Text style={styles.infoText}>{info}</Text> : null}
                   {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   <View style={{ marginTop: 16 }}>
                     <Pressable
@@ -270,7 +256,7 @@ export function SplashAuth({
                         busy && { opacity: 0.5 },
                       ]}>
                       <Text style={styles.blackBtnText}>
-                        {busy ? 'Checking…' : 'Verify & continue'}
+                        {busy ? 'Checking…' : 'Verify'}
                       </Text>
                     </Pressable>
                   </View>
@@ -279,20 +265,19 @@ export function SplashAuth({
                       onPress={sendCode}
                       disabled={busy || resendIn > 0}
                       accessibilityRole="button"
-                      accessibilityLabel="Resend code">
+                      accessibilityLabel="Resend">
                       <Text
                         style={[
                           styles.resendText,
                           (busy || resendIn > 0) && styles.resendDisabled,
                         ]}>
-                        {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+                        {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend'}
                       </Text>
                     </Pressable>
                     <Pressable
                       onPress={() => {
                         setCode('');
                         setError(null);
-                        setInfo(null);
                         setPhase('email');
                       }}
                       accessibilityRole="button"
@@ -303,19 +288,15 @@ export function SplashAuth({
                 </>
               ) : (
                 <>
-                  <Text style={styles.formEyebrow}>Sign in or create an account</Text>
-                  <Text style={styles.helper}>
-                    Use your email. New and returning students use the same screen.
-                  </Text>
-                  <Text style={styles.label}>Email</Text>
                   <Field
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
-                    placeholder="you@gmail.com"
+                    placeholder="Email address"
                     autoComplete="email"
                     autoCapitalize="none"
                     autoCorrect={false}
+                    accessibilityLabel="Email address"
                   />
                   {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   <View style={{ marginTop: 16 }}>
@@ -417,27 +398,18 @@ const styles = StyleSheet.create({
   form: {
     width: '100%',
   },
-  formEyebrow: {
+  screenTitle: {
     fontFamily: 'DMSans_700Bold',
-    fontSize: 12,
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-    color: Brand.textMuted,
-    marginBottom: 2,
+    fontSize: 22,
+    color: Brand.text,
+    letterSpacing: -0.3,
+    marginBottom: 8,
   },
-  helper: {
+  sentTo: {
     fontFamily: 'DMSans_400Regular',
     fontSize: 14,
     color: Brand.textMuted,
-    lineHeight: 20,
-    marginTop: 6,
-  },
-  label: {
-    fontFamily: 'DMSans_500Medium',
-    fontSize: 13,
-    color: Brand.textMuted,
-    marginTop: 12,
-    marginBottom: 6,
+    marginBottom: 12,
   },
   programmeList: {
     flexDirection: 'row',
@@ -464,22 +436,10 @@ const styles = StyleSheet.create({
   programmeChipTextActive: {
     color: Brand.textOnDark,
   },
-  programmeHint: {
-    fontFamily: 'DMSans_400Regular',
-    fontSize: 12,
-    color: Brand.textDim,
-    marginTop: 8,
-  },
   errorText: {
     fontFamily: 'DMSans_500Medium',
     fontSize: 13,
     color: Brand.crestRed,
-    marginTop: 10,
-  },
-  infoText: {
-    fontFamily: 'DMSans_400Regular',
-    fontSize: 13,
-    color: Brand.textMuted,
     marginTop: 10,
   },
   blackBtn: {
